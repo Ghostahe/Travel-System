@@ -1,0 +1,7 @@
+Django==6.0.4
+mysqlclient==2.2.8
+Pillow==13.0.0
+numpy==2.5.5
+matplotlib==3.11.2
+wordcloud==1.9.6
+jieba==0.42.1

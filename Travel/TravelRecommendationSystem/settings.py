@@ -146,10 +146,11 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')  # 媒体文件的根目录
 # 是否显示页面右侧的 AI 悬浮窗（改成 False 可一键关闭，无需删代码）
 AI_ASSISTANT_ENABLED = True
 
-# 【必填】把申请的 DeepSeek API Key 填在下面引号内
+# DeepSeek API Key 不要写在本文件并提交到 GitHub。
+# 本地请优先使用同目录下的 local_settings.py（已被 .gitignore 忽略），
+# 或使用系统环境变量 DEEPSEEK_API_KEY（优先级最高）。
 # 申请地址：https://platform.deepseek.com/api_keys
-# 也可以不改本文件，改用系统环境变量 DEEPSEEK_API_KEY（优先级更高，更安全）
-DEEPSEEK_API_KEY = ""  # 请勿提交真实 Key；本地可通过环境变量 DEEPSEEK_API_KEY 配置
+DEEPSEEK_API_KEY = ""
 
 # 接口与模型（一般保持默认即可）
 DEEPSEEK_API_URL = "https://api.deepseek.com/chat/completions"
@@ -215,3 +216,12 @@ AI_WEB_DESTINATIONS = ""
 # https://docs.djangoproject.com/en/6.0/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# ==================== 本地私有配置 ====================
+# local_settings.py 不会被 Git 跟踪，可放本机 API Key、数据库端口等私有配置。
+# 对 GitHub 下载者：即使没有这个文件，系统也能正常启动，只是 AI 功能会提示配置 Key。
+try:
+    from .local_settings import *  # noqa: F401,F403
+except ImportError:
+    pass
+# ====================================================
