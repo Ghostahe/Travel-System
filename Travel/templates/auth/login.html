@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>旅游推荐系统 - 登录</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body, html {
+            height: 100%;
+            font-family: Arial, sans-serif;
+            overflow: hidden; /* 防止滚动条 */
+        }
+        
+        .background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('/static/image/user_login.png');
+            background-size: cover; /* 保持宽高比完全覆盖 */
+            background-position: center center; /* 居中显示 */
+            background-repeat: no-repeat;
+            z-index: -1; /* 放置在内容后面 */
+        }
+        
+        /* 为不同屏幕尺寸优化 */
+        @media screen and (max-width: 768px) {
+            .background {
+                background-size: cover; /* 在小屏幕上也保持覆盖 */
+                background-attachment: scroll; /* 移动设备上禁用固定背景 */
+            }
+        }
+        
+        .login-container {
+            position: relative;
+            z-index: 1;
+            max-width: 400px;
+            margin: 100px auto;
+            padding: 30px;
+            background-color: rgba(255, 255, 255, 0.6); /* 增加透明度 */
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transform: scale(1);
+            transition: transform 0.3s ease;
+        }
+        
+        @media screen and (max-width: 480px) {
+            .login-container {
+                margin: 50px 20px; /* 在小屏幕上调整边距 */
+                width: calc(100% - 40px);
+            }
+        }
+        
+        .login-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .login-tabs {
+            display: flex;
+            margin-bottom: 20px;
+        }
+        
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            cursor: pointer;
+            background-color: rgba(224, 224, 224, 0.7); /* 增加透明度 */
+            border: none;
+            border-radius: 5px 5px 0 0;
+        }
+        
+        .tab.active {
+            background-color: rgba(0, 123, 255, 0.8); /* 增加透明度 */
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+            background-color: rgba(255, 255, 255, 0.8); /* 输入框背景增加透明度 */
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background-color: rgba(0, 123, 255, 0.8); /* 增加透明度 */
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .btn:hover {
+            background-color: rgba(0, 86, 179, 0.9); /* 悬停时稍微不透明 */
+        }
+        
+        .register-link {
+            text-align: center;
+            margin-top: 15px;
+        }
+        
+        .register-link a {
+            color: rgba(0, 123, 255, 0.9);
+            text-decoration: none;
+        }
+        
+        .error-message {
+            color: red;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="background"></div>
+    <div class="login-container">
+        <div class="login-header">
+            <h2>旅游推荐系统</h2>
+            <p>欢迎登录</p>
+        </div>
+        
+        <div class="login-tabs">
+            <button class="tab active" onclick="switchTab('user')">用户登录</button>
+            <button class="tab" onclick="switchTab('admin')">管理员登录</button>
+        </div>
+        
+        <!-- 用户登录表单 -->
+        <div id="user-login" class="tab-content active">
+            <form id="userLoginForm" method="post" action="/users/user_login/">
+                {% csrf_token %}
+                <input type="hidden" name="user_type" value="user">
+                <div class="form-group">
+                    <label for="user_id">用户ID:</label>
+                    <input type="text" id="user_id" name="user_id" list="user_id_list" required placeholder="点击选择或输入账号筛选">
+                    <datalist id="user_id_list">
+                        {% for name in usernames %}
+                        <option value="{{ name }}"></option>
+                        {% endfor %}
+                    </datalist>
+                </div>
+                <div class="form-group">
+                    <label for="user_password">密码:</label>
+                    <input type="password" id="user_password" name="password" required>
+                </div>
+                <button type="submit" class="btn">用户登录</button>
+            </form>
+        </div>
+        
+        <!-- 管理员登录表单 -->
+        <div id="admin-login" class="tab-content">
+            <form id="adminLoginForm" method="post" action="/users/admin_login/">
+                {% csrf_token %}
+                <input type="hidden" name="user_type" value="admin">
+                <div class="form-group">
+                    <label for="root_id">管理员ID:</label>
+                    <select id="root_id" name="root_id" required>
+                        <option value="" disabled selected>请选择管理员账号</option>
+                        {% for name in admin_names %}
+                        <option value="{{ name }}">{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="admin_password">密码:</label>
+                    <input type="password" id="admin_password" name="password" required>
+                </div>
+                <button type="submit" class="btn">管理员登录</button>
+            </form>
+        </div>
+        
+        <div class="register-link">
+            <a href="/users/register/">还没有账户？点击注册</a>
+        </div>
+
+        <div class="forgot-password-link" style="text-align: center; margin-top: 10px;">
+             <a href="/users/forgot_password/" style="color: rgba(255, 193, 7, 0.9); text-decoration: none;">忘记密码？点击找回</a>
+        </div>
+        
+        {% if error %}
+            <div class="error-message">{{ error }}</div>
+        {% endif %}
+    </div>
+
+    <script>
+        function switchTab(tabName) {
+            // 隐藏所有标签内容
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // 移除所有标签的活动状态
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // 显示选中的标签内容
+            document.getElementById(tabName + '-login').classList.add('active');
+            
+            // 设置选中的标签为活动状态
+            event.target.classList.add('active');
+        }
+    </script>
+</body>
+</html>

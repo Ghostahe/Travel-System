@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>搜索结果 - 旅行推荐系统</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .search-result-info {
+            font-size: 14px;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .search-result-info strong {
+            color: #1e88e5;
+        }
+        
+        .search-pagination-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            padding: 0 20px;
+        }
+        
+        .search-pagination-info {
+            color: #999;
+            font-size: 14px;
+        }
+        
+        .search-pagination {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .page-link {
+            display: inline-block;
+            padding: 8px 12px;
+            margin: 0 2px;
+            background: #f4f4f4;
+            color: #666;
+            text-decoration: none;
+            border-radius: 4px;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+        
+        .page-link:hover {
+            background: #e0e0e0;
+            color: #333;
+        }
+        
+        .page-link.current {
+            background: #007bff;
+            color: white;
+        }
+        
+        .page-number {
+            display: inline-block;
+            width: 32px;
+            height: 32px;
+            line-height: 32px;
+            text-align: center;
+            margin: 0 2px;
+            border-radius: 4px;
+            text-decoration: none;
+            color: #666;
+            background: #f4f4f4;
+            transition: all 0.3s;
+        }
+        
+        .page-number:hover {
+            background: #e0e0e0;
+            color: #333;
+        }
+        
+        .page-number.current-page-num {
+            background: #007bff;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .page-control {
+            padding: 0 12px;
+            height: 32px;
+            line-height: 32px;
+            background: #f4f4f4;
+            color: #666;
+            text-decoration: none;
+            border-radius: 4px;
+            margin: 0 2px;
+            text-align: center;
+        }
+        
+        .page-control:hover {
+            background: #e0e0e0;
+            color: #333;
+        }
+        
+        .search-no-pagination {
+            text-align: center;
+            padding: 20px 0;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        @media (max-width: 768px) {
+            .search-pagination-container {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .search-pagination {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 固定顶部导航栏 -->
+    <header class="header">
+        <div class="logo-container">
+            <div class="logo-wrapper">
+                <img src="{% static 'image/logo.png' %}" alt="Logo" class="logo">
+            </div>
+        </div>
+        <div class="nav-buttons">
+            <a href="/" class="nav-button">主页</a>
+            <a href="/" class="nav-button" onclick="scrollToSection('user-profile-section'); return false;">用户画像</a>
+            <a href="/" class="nav-button" onclick="scrollToSection('knowledge-graph-section'); return false;">知识图谱</a>
+            <a href="/" class="nav-button" onclick="scrollToSection('recommendation-section'); return false;">为你推荐</a>
+            <a href="/" class="nav-button" onclick="scrollToSection('popular-section'); return false;">热门推荐</a>
+            <a href="#" class="nav-button">个人中心</a>
+        </div>
+        <div class="user-info">
+            {% if username %}
+                <img src="{% static 'image/user_head.png' %}" alt="用户头像" class="user-avatar">
+                <a href="/users/logout/" class="user-logout">退出</a>
+            {% else %}
+                <a href="/users/login/" class="nav-button" style="padding: 4px 8px; font-size: 12px;">登录</a>
+            {% endif %}
+        </div>
+    </header>
+
+    <div class="main-content">
+        <!-- 搜索结果区域 -->
+        <div class="recommendation-section">
+            <div class="section-title">
+                搜索结果
+            </div>
+            <div class="search-result-info">
+                找到 <strong>{{ paginator.count }}</strong> 个与 "<strong>{{ query }}</strong>" 相关的结果
+            </div>
+            
+            <div class="recommendation-grid">
+                {% for route in routes %}
+                <div class="recommendation-item">
+                    <a href="/route/{{ route.route_id }}/" class="recommendation-link">
+                        {% if route.picture %}
+                            {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                                <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="recommendation-image">
+                            {% else %}
+                                <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="recommendation-image">
+                            {% endif %}
+                        {% else %}
+                            <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="recommendation-image">
+                        {% endif %}
+                        <div class="recommendation-name">{{ route.route_name|safe|striptags }}</div>
+                    </a>
+                </div>
+                {% empty %}
+                <div class="no-results">
+                    <p>未找到匹配的路线，请尝试其他关键词。</p>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- 分页组件 -->
+            {% if is_paginated %}
+            <div class="search-pagination-container">
+                <div class="search-pagination-info">
+                    共 {{ paginator.count }} 条结果，第 {{ page_obj.number }} 页，共 {{ paginator.num_pages }} 页
+                </div>
+                
+                <div class="search-pagination">
+                    {% if page_obj.has_previous %}
+                        <a href="?q={{ query }}&page=1" class="page-control">首页</a>
+                        <a href="?q={{ query }}&page={{ page_obj.previous_page_number }}" class="page-control">‹ 上一页</a>
+                    {% endif %}
+                    
+                    <!-- 显示附近的页码 -->
+                    {% for num in paginator.page_range %}
+                        {% if num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
+                            {% if num == page_obj.number %}
+                                <span class="page-number current-page-num">{{ num }}</span>
+                            {% else %}
+                                <a href="?q={{ query }}&page={{ num }}" class="page-number">{{ num }}</a>
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if page_obj.has_next %}
+                        <a href="?q={{ query }}&page={{ page_obj.next_page_number }}" class="page-control">下一页 ›</a>
+                        <a href="?q={{ query }}&page={{ paginator.num_pages }}" class="page-control">末页</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% else %}
+                {% if query %}
+                <div class="search-no-pagination">
+                    共找到 {{ paginator.count }} 个结果
+                </div>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        function scrollToSection(sectionId) {
+            // 在搜索结果页面不执行跳转，或者跳转到主页对应部分
+            window.location.href = '/#' + sectionId;
+        }
+    </script>
+</body>
+</html>

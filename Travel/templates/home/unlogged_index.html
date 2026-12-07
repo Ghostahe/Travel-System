@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>旅游推荐系统 - 首页</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+        }
+
+        /* 固定顶部导航栏 */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 60px;
+            background-color: #fff;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            z-index: 1000;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 20px;
+        }
+
+        .nav-button {
+            padding: 8px 16px;
+            background-color: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .nav-button:hover {
+            background-color: #0056b3;
+        }
+
+        /* 用户信息显示 */
+        .user-info {
+            margin-left: auto;
+            font-size: 14px;
+        }
+
+        .user-info span {
+            margin-right: 15px;
+        }
+
+        /* 主要内容区域 */
+        .main-content {
+            margin-top: 60px;
+            padding: 0;
+        }
+
+        /* 图片展示区容器 - 类似马蜂窝的样式 */
+        .image-display-area {
+            position: relative;
+            width: 100%;
+            height: 500px; /* 增加高度 */
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        /* 主图片容器 - 用于淡入淡出动画 */
+        .image-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 主图片 - 类似马蜂窝的样式 */
+        .main-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+            opacity: 1;
+            transition: opacity 0.5s ease-in-out;
+        }
+
+        .main-image.fade-out {
+            opacity: 0;
+        }
+
+        /* 浮动的缩略图容器 - 类似马蜂窝的样式 */
+        .thumbnail-container {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 150px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 10;
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .thumbnail {
+            height: 80px;
+            width: 100%;
+            object-fit: cover;
+            cursor: pointer;
+            border: 2px solid transparent;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+
+        .thumbnail:hover {
+            transform: scale(1.05);
+            border-color: #007bff;
+            box-shadow: 0 0 10px rgba(0, 123, 255, 0.5);
+        }
+
+        .thumbnail.active {
+            border-color: #007bff;
+            box-shadow: 0 0 10px rgba(0, 123, 255, 0.7);
+        }
+
+        /* 马蜂窝风格的搜索容器 - 去除外层白色边框 */
+        .search-container {
+            position: absolute;
+            bottom: 40px; /* 位于图片下方，但仍在图片区域内 */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 70%;
+            max-width: 800px;
+            z-index: 10;
+            /* 去除外层白色背景 */
+            background-color: transparent;
+            border-radius: 8px;
+            padding: 0; /* 移除内边距 */
+            box-shadow: none; /* 移除阴影 */
+        }
+
+        /* 马蜂窝风格的搜索框 */
+        .search-form {
+            display: flex;
+            border: 2px solid rgba(255, 157, 0, 0.7); /* 半透明白色边框 */
+            border-radius: 8px;
+            overflow: hidden;
+            background-color: rgba(255, 255, 255, 0.85); /* 增加透明度 */
+        }
+
+        .search-select {
+            flex: 0 0 auto;
+            background-color: rgba(255, 157, 0, 0.9); /* 橙色，但增加透明度 */
+            color: white;
+            padding: 12px 15px;
+            font-size: 14px;
+            border: none;
+            border-radius: 0;
+            appearance: none; /* 移除默认样式 */
+            -webkit-appearance: none; /* Safari兼容 */
+            -moz-appearance: none; /* Firefox兼容 */
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            background-size: 12px;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .search-select:focus {
+            outline: none;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: none;
+            outline: none;
+            font-size: 16px;
+            background-color: rgba(255, 255, 255, 0.7); /* 增加透明度 */
+        }
+
+        .search-button {
+            flex: 0 0 auto;
+            background-color: rgba(255, 157, 0, 0.9); /* 橙色，但增加透明度 */
+            color: white;
+            border: none;
+            padding: 0 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .search-button:hover {
+            background-color: rgba(230, 140, 0, 0.95); /* 悬停时稍微加深 */
+        }
+
+        /* 搜索框在小屏幕上的样式 */
+        @media (max-width: 768px) {
+            .image-display-area {
+                height: 300px;
+            }
+            
+            .search-container {
+                width: 90%;
+                bottom: 20px;
+                padding: 0;
+            }
+            
+            .search-form {
+                flex-direction: column;
+            }
+            
+            .search-select {
+                padding: 10px;
+                text-align: center;
+            }
+            
+            .search-input {
+                padding: 10px;
+            }
+            
+            .search-button {
+                padding: 12px;
+                font-size: 14px;
+            }
+            
+            .thumbnail-container {
+                width: 120px;
+                right: 10px;
+            }
+
+            .thumbnail {
+                height: 60px;
+            }
+        }
+
+        /* 热门推荐模块 */
+        .popular-section {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin: 20px 20px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .popular-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr); /* 每行显示5个 */
+            gap: 15px;
+        }
+
+        .popular-item {
+            border: 1px solid #eee;
+            border-radius: 8px;
+            overflow: hidden;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .popular-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+        }
+
+        .popular-link {
+            display: block;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .popular-link:hover {
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .popular-image {
+            width: 100%;
+            height: 130px;
+            object-fit: cover;
+            transition: all 0.3s ease;
+        }
+
+        .popular-item:hover .popular-image {
+            transform: scale(1.05);
+        }
+
+        .popular-name {
+            padding: 8px;
+            font-size: 13px;
+            color: #333;
+            transition: all 0.3s ease;
+        }
+
+        .popular-link:hover .popular-name {
+            color: #007bff;
+        }
+
+        .popular-click-count {
+            font-size: 11px;
+            color: #666;
+            padding: 0 8px 8px 8px;
+        }
+
+        /* 提示登录的横幅 */
+        .login-prompt {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 15px;
+            text-align: center;
+            margin: 0 20px 20px 20px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .login-prompt a {
+            color: #007bff;
+            text-decoration: underline;
+            font-weight: bold;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .popular-grid {
+                grid-template-columns: repeat(2, 1fr); /* 移动设备上每行显示2个 */
+            }
+            
+            .popular-image {
+                height: 100px;
+            }
+            
+            .popular-name {
+                font-size: 12px;
+            }
+            
+            .popular-click-count {
+                font-size: 10px;
+            }
+        }
+
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .popular-grid {
+                grid-template-columns: repeat(3, 1fr); /* 平板设备上每行显示3个 */
+            }
+        }
+
+        @media (min-width: 1025px) and (max-width: 1200px) {
+            .popular-grid {
+                grid-template-columns: repeat(4, 1fr); /* 中等屏幕每行显示4个 */
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 固定顶部导航栏 -->
+    <header class="header">
+        <div class="nav-buttons">
+            <a href="/" class="nav-button">首页</a>
+            <a href="#" class="nav-button">个人中心</a>
+        </div>
+        <div class="user-info">
+            <!-- 未登录状态，显示登录按钮 -->
+            <a href="/users/login/" class="nav-button">登录</a>
+            <a href="/users/register/" class="nav-button">注册</a>
+        </div>
+    </header>
+
+    <div class="main-content">
+        <!-- 登录提示横幅 -->
+        <div class="login-prompt">
+            请 <a href="/users/login/">登录</a> 后查看更多内容和个性化推荐
+        </div>
+
+        <!-- 图片展示区 -->
+        <div class="image-display-area">
+            <div class="image-container">
+                <img src="/static/image/1.jpg" alt="主展示图" class="main-image" id="mainImage">
+            </div>
+            
+            <!-- 浮动缩略图容器 -->
+            <div class="thumbnail-container">
+                <img src="/static/image/1.jpg" alt="缩略图1" class="thumbnail active" onclick="changeMainImage('/static/image/1.jpg', this)">
+                <img src="/static/image/2.jpg" alt="缩略图2" class="thumbnail" onclick="changeMainImage('/static/image/2.jpg', this)">
+                <img src="/static/image/3.jpg" alt="缩略图3" class="thumbnail" onclick="changeMainImage('/static/image/3.jpg', this)">
+                <img src="/static/image/4.jpg" alt="缩略图4" class="thumbnail" onclick="changeMainImage('/static/image/4.jpg', this)">
+            </div>
+            
+            <!-- 马蜂窝风格的搜索容器 -->
+            <div class="search-container">
+                <form class="search-form" onsubmit="performSearch(event)">
+                    <select class="search-select" id="searchTypeSelect">
+                        <option value="目的地">目的地</option>
+                        <option value="景点">景点</option>
+                        <option value="游记">游记</option>
+                        <option value="问答">问答</option>
+                    </select>
+                    <input type="text" class="search-input" placeholder="搜索目的地、景点、游记等" id="searchInput">
+                    <button type="submit" class="search-button">搜索</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 热门推荐模块 -->
+        <div class="popular-section">
+            <div class="section-title">热门推荐</div>
+            <div class="popular-grid">
+                {% for route in popular_routes %}
+                <div class="popular-item">
+                    <!-- 未登录状态下，点击路线详情跳转到登录页面 -->
+                    <a href="/users/login/" class="popular-link" onclick="return redirectToLogin(this)">
+                        {% if route.picture %}
+                            {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                                <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-image">
+                            {% else %}
+                                <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-image">
+                            {% endif %}
+                        {% else %}
+                            <img src="/static/image/default.jpg" alt="默认图片" class="popular-image">
+                        {% endif %}
+                        <div class="popular-name">{{ route.route_name|safe|striptags }}</div>
+                        <div class="popular-click-count">点击数: {{ route.click_sum }}</div>
+                    </a>
+                </div>
+                {% empty %}
+                <p>暂无热门路线</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentImageIndex = 0;
+        const images = ['/static/image/1.jpg', '/static/image/2.jpg', '/static/image/3.jpg', '/static/image/4.jpg'];
+        let slideInterval;
+
+        // 重定向到登录页面的函数
+        function redirectToLogin(element) {
+            // 存储目标路线ID到sessionStorage，以便登录后可以重定向到原页面
+            const routeId = element.href.replace('/route/', '');
+            sessionStorage.setItem('redirectAfterLogin', `/route/${routeId}/`);
+            window.location.href = '/users/login/';
+            return false; // 阻止默认的链接跳转
+        }
+
+        // 初始化自动轮播
+        function initSlider() {
+            slideInterval = setInterval(nextImage, 5000); // 每5秒切换一次
+        }
+
+        // 下一张图片
+        function nextImage() {
+            currentImageIndex = (currentImageIndex + 1) % images.length;
+            updateImageDisplay(true); // 使用淡入淡出效果
+        }
+
+        // 上一张图片
+        function prevImage() {
+            currentImageIndex = (currentImageIndex - 1 + images.length) % images.length;
+            updateImageDisplay(true); // 使用淡入淡出效果
+        }
+
+        // 更新图片显示
+        function updateImageDisplay(withFade = false) {
+            const mainImage = document.getElementById('mainImage');
+            
+            if (withFade) {
+                // 添加淡出效果
+                mainImage.classList.add('fade-out');
+                
+                setTimeout(() => {
+                    // 更改图片源
+                    mainImage.src = images[currentImageIndex];
+                    
+                    // 等待图片加载完成后再移除淡出效果，实现淡入效果
+                    mainImage.onload = function() {
+                        mainImage.classList.remove('fade-out');
+                        mainImage.onload = null; // 移除事件监听器
+                    };
+                    
+                    // 如果图片已经缓存，手动触发onload
+                    if (mainImage.complete) {
+                        mainImage.classList.remove('fade-out');
+                    }
+                }, 250); // 淡出时间的一半
+            } else {
+                // 不使用淡入淡出效果，直接更改图片
+                mainImage.src = images[currentImageIndex];
+                mainImage.classList.remove('fade-out');
+            }
+            
+            // 更新缩略图选中状态
+            const thumbnails = document.querySelectorAll('.thumbnail');
+            thumbnails.forEach((thumb, index) => {
+                if (index === currentImageIndex) {
+                    thumb.classList.add('active');
+                } else {
+                    thumb.classList.remove('active');
+                }
+            });
+        }
+
+        // 切换主图片
+        function changeMainImage(imageSrc, clickedThumbnail) {
+            // 清除自动轮播定时器
+            clearInterval(slideInterval);
+            
+            // 找到当前图片索引
+            const thumbnails = document.querySelectorAll('.thumbnail');
+            currentImageIndex = Array.from(thumbnails).indexOf(clickedThumbnail);
+            
+            // 更新主图片，使用淡入淡出效果
+            updateImageDisplay(true);
+
+            // 重新启动自动轮播
+            slideInterval = setInterval(nextImage, 5000);
+        }
+
+        // 执行搜索
+        function performSearch(event) {
+            event.preventDefault(); // 阻止表单默认提交
+            const searchInput = document.getElementById('searchInput').value;
+            const searchType = document.getElementById('searchTypeSelect').value;
+            alert(`${searchType}搜索: ${searchInput}`);
+            // 这里可以实现实际的搜索功能
+        }
+
+        // 页面加载完成后初始化轮播
+        window.onload = function() {
+            initSlider();
+        };
+    </script>
+</body>
+</html>

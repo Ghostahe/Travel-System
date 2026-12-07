@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ route.route_name|safe|striptags }} - 旅游推荐系统</title>
+    {% load static %}
+    {% load custom_filters %}  <!-- 加载自定义过滤器 -->
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <style>
+        .route-detail-container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 0 20px;
+        }
+        
+        .route-header {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .route-image-section {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .route-image {
+            width: 100%;
+            height: 400px;
+            object-fit: cover;
+            border-radius: 8px 0 0 8px;
+        }
+        
+        .route-info-section {
+            flex: 1;
+            padding: 20px;
+            min-width: 0;
+        }
+        
+        .route-name {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .route-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .route-meta-item {
+            display: flex;
+            align-items: center;
+        }
+        
+        .route-meta-label {
+            font-weight: bold;
+            margin-right: 8px;
+            min-width: 60px;
+        }
+        
+        .route-description {
+            margin: 15px 0;
+            line-height: 1.6;
+            color: #444;
+        }
+        
+        .booking-options {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .booking-option {
+            margin-bottom: 15px;
+        }
+        
+        .booking-option label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .booking-option select, .booking-option input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .booking-button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .booking-button:hover {
+            background: #0056b3;
+        }
+        
+        .success-message {
+            display: none;
+            background: #d4edda;
+            color: #155724;
+            padding: 12px;
+            border-radius: 4px;
+            margin-top: 10px;
+            text-align: center;
+        }
+        
+        .route-content {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .content-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .route-text {
+            line-height: 1.8;
+            color: #444;
+        }
+        
+        .keywords-container {
+            margin: 15px 0;
+        }
+        
+        .keyword-tag {
+            display: inline-block;
+            background: #e9ecef;
+            color: #495057;
+            padding: 4px 12px;
+            border-radius: 15px;
+            margin: 4px 4px 4px 0;
+            font-size: 12px;
+        }
+        
+        .related-routes-section {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .related-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .related-item {
+            border: 1px solid #eee;
+            border-radius: 8px;
+            overflow: hidden;
+            text-align: center;
+        }
+        
+        .related-image {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+        }
+        
+        .related-link {
+            display: block;
+            text-decoration: none;
+            color: inherit;
+        }
+        
+        .related-link:hover {
+            text-decoration: none;
+            color: inherit;
+        }
+        
+        .related-name {
+            padding: 10px;
+            font-size: 14px;
+            color: #333;
+        }
+        
+        .related-name a {
+            text-decoration: none;
+            color: inherit;
+        }
+        
+        .related-name a:hover {
+            color: #007bff;
+        }
+        
+        @media (max-width: 768px) {
+            .route-header {
+                flex-direction: column;
+            }
+            
+            .route-image {
+                height: 250px;
+                border-radius: 8px;
+            }
+            
+            .related-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 固定顶部导航栏 -->
+    <header class="header">
+        <div class="logo-container">
+            <div class="logo-wrapper">
+                <img src="{% static 'image/logo.png' %}" alt="Logo" class="logo">
+            </div>
+        </div>
+        <div class="nav-buttons">
+            <a href="/" class="nav-button">主页</a>
+            <a href="/" class="nav-button" onclick="scrollToSection('user-profile-section'); return false;">用户画像</a>
+            <a href="/" class="nav-button" onclick="scrollToSection('knowledge-graph-section'); return false;">知识图谱</a>
+            <a href="/" class="nav-button" onclick="scrollToSection('recommendation-section'); return false;">为你推荐</a>
+            <a href="/" class="nav-button" onclick="scrollToSection('popular-section'); return false;">热门推荐</a>
+            <a href="/profile/" class="nav-button">个人中心</a>
+        </div>
+        <div class="user-info">
+            {% if username %}
+                <img src="{% static 'image/user_head.png' %}" alt="用户头像" class="user-avatar">
+                <a href="/users/logout/" class="user-logout">退出</a>
+            {% else %}
+                <a href="/users/login/" class="nav-button" style="padding: 4px 8px; font-size: 12px;">登录</a>
+            {% endif %}
+        </div>
+    </header>
+
+    <div class="main-content">
+        <div class="route-detail-container">
+            <!-- 路线详情头部 -->
+            <div class="route-header">
+                <div class="route-image-section">
+                    {% if route.picture %}
+                        {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                            <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="route-image">
+                        {% else %}
+                            <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="route-image">
+                        {% endif %}
+                    {% else %}
+                        <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="route-image">
+                    {% endif %}
+                </div>
+                
+                <div class="route-info-section">
+                    <h1 class="route-name">{{ route.route_name|safe|striptags }}</h1>
+                    
+                    <div class="route-meta">
+                        <div class="route-meta-item">
+                            <span class="route-meta-label">目的地:</span>
+                            <span>{{ route.destination|safe|striptags|default:"未知" }}</span>
+                        </div>
+                        <div class="route-meta-item">
+                            <span class="route-meta-label">地区:</span>
+                            <span>{{ route.destination_large|safe|striptags|default:"未知" }}</span>
+                        </div>
+                        <div class="route-meta-item">
+                            <span class="route-meta-label">浏览量:</span>
+                            <span>{{ route.click_sum|default:0 }}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="route-description">
+                        <p>{{ route.content|safe|striptags|default:"暂无详细介绍"|truncatechars:300 }}</p>
+                    </div>
+                    
+                    {% if route.keywords %}
+                    <div class="keywords-container">
+                        <h4>关键词:</h4>
+                        {% for keyword in route.keywords|safe|striptags|split:"、" %}
+                            {% if keyword %}
+                                <span class="keyword-tag">{{ keyword|safe|striptags }}</span>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    <!-- 预订选项 -->
+                    <div class="booking-options">
+                        <div class="booking-option">
+                            <label for="date">出发日期:</label>
+                            <input type="date" id="date" name="date">
+                        </div>
+                        
+                        <div class="booking-option">
+                            <label for="people">出行人数:</label>
+                            <select id="people" name="people">
+                                <option value="1">1人</option>
+                                <option value="2">2人</option>
+                                <option value="3">3人</option>
+                                <option value="4">4人</option>
+                                <option value="5">5人</option>
+                                <option value="6">6人+</option>
+                            </select>
+                        </div>
+                        
+                        <button class="booking-button" onclick="bookRoute()">立即预订</button>
+                        <div class="success-message" id="successMessage">
+                            预订成功！我们会尽快与您联系确认行程。
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 路线详情内容 -->
+            <div class="route-content">
+                <h3 class="content-title">路线详情</h3>
+                <div class="route-text">
+                    <p>{{ route.content|safe|striptags|default:"暂无详细介绍" }}</p>
+                </div>
+            </div>
+            
+            <!-- 相关路线推荐 -->
+            <div class="related-routes-section">
+                <h3 class="section-title">相关路线推荐</h3>
+                <div class="related-grid">
+                    {% for related_route in related_routes %}
+                    <div class="related-item">
+                        <a href="/route/{{ related_route.route_id }}/" class="related-link">
+                            {% if related_route.picture %}
+                                {% if related_route.picture|slice:":4" == "http" or related_route.picture|slice:":1" == "/" %}
+                                    <img src="{{ related_route.picture|safe }}" alt="{{ related_route.route_name|safe|striptags }}" class="related-image">
+                                {% else %}
+                                    <img src="{{ MEDIA_URL }}{{ related_route.picture|safe }}" alt="{{ related_route.route_name|safe|striptags }}" class="related-image">
+                                {% endif %}
+                            {% else %}
+                                <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="related-image">
+                            {% endif %}
+                            <div class="related-name">
+                                {{ related_route.route_name|safe|striptags|truncatechars:20 }}
+                            </div>
+                        </a>
+                    </div>
+                    {% empty %}
+                    <p>暂无相关路线推荐</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function scrollToSection(sectionId) {
+            // 在路线详情页面跳转到主页对应部分
+            window.location.href = '/#' + sectionId;
+        }
+        
+        function bookRoute() {
+            // 获取选择的日期和人数
+            const selectedDate = document.getElementById('date').value;
+            const selectedPeople = document.getElementById('people').value;
+            
+            // 检查是否选择了日期
+            if (!selectedDate) {
+                alert('请选择出发日期');
+                return;
+            }
+            
+            // 获取当前用户的ID
+            const userId = '{{ request.session.user_id }}';
+            
+            // 检查用户是否已登录
+            if (!userId) {
+                alert('请先登录后再预订');
+                window.location.href = '/users/login/';
+                return;
+            }
+            
+            // 发送POST请求到后端
+            fetch('/route/book/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({
+                    'user_id': userId,
+                    'route_id': {{ route.route_id }},
+                    'booking_date': selectedDate,
+                    'num_people': parseInt(selectedPeople)
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                const successMessage = document.getElementById('successMessage');
+                if (data.success) {
+                    successMessage.innerHTML = data.message || '预订成功！我们会尽快与您联系确认行程。';
+                    successMessage.style.display = 'block';
+                    
+                    // 2秒后隐藏消息
+                    setTimeout(function() {
+                        successMessage.style.display = 'none';
+                    }, 2000);
+                } else {
+                    alert(data.message || '预订失败，请重试');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('预订过程中出现错误，请重试');
+            });
+            
+            // 这里可以添加实际的预订逻辑
+            console.log('预订路线:', {
+                route_id: {{ route.route_id }},
+                date: selectedDate,
+                people: selectedPeople
+            });
+        }
+        
+        // 设置日期选择器的最小值为今天
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('date').min = today;
+        });
+        
+        // 获取CSRF Token的函数
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    // Does this cookie string begin with the name we want?
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+    </script>
+</body>
+</html>

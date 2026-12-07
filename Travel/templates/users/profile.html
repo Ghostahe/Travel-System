@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人中心 - 旅游推荐系统</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <link rel="stylesheet" href="{% static 'css/profile.css' %}">
+    
+</head>
+<body>
+    <!-- 固定顶部导航栏 -->
+    <header class="header">
+        <div class="logo-container">
+            <div class="logo-wrapper">
+                <img src="{% static 'image/logo.png' %}" alt="Logo" class="logo">
+            </div>
+        </div>
+        <div class="nav-buttons">
+            <a href="/" class="nav-button">主页</a>
+            <a href="/" class="nav-button" onclick="scrollToSection('user-profile-section'); return false;">用户画像</a>
+            <a href="/" class="nav-button" onclick="scrollToSection('knowledge-graph-section'); return false;">知识图谱</a>
+            <a href="/" class="nav-button" onclick="scrollToSection('recommendation-section'); return false;">为你推荐</a>
+            <a href="/" class="nav-button" onclick="scrollToSection('popular-section'); return false;">热门推荐</a>
+            <a href="/profile/" class="nav-button">个人中心</a>
+        </div>
+        <div class="user-info">
+            {% if username %}
+                <img src="{% static 'image/user_head.png' %}" alt="用户头像" class="user-avatar">
+                <a href="/users/logout/" class="user-logout">退出</a>
+            {% else %}
+                <a href="/users/login/" class="nav-button" style="padding: 4px 8px; font-size: 12px;">登录</a>
+            {% endif %}
+        </div>
+    </header>
+
+    <div class="main-content">
+        <div class="profile-container">
+            <div class="profile-header">
+                <h1 class="profile-title">个人中心</h1>
+            </div>
+            
+            <div class="profile-content">
+                <div class="sidebar">
+                    <ul class="sidebar-menu">
+                        <li><a href="#browsing-history" class="active" onclick="showPanel('browsing-history')">浏览记录</a></li>
+                        <li><a href="#my-bookings" onclick="showPanel('my-bookings')">我的预订</a></li>
+                        <li><a href="#password-change" onclick="showPanel('password-change')">修改密码</a></li>
+                    </ul>
+                </div>
+                
+                <div class="main-content-panel" id="browsing-history-panel" style="display: block;">
+                    <h2>浏览记录</h2>
+                    {% if browsing_history %}
+                        {% for item in browsing_history %}
+                            <div class="history-item">
+                                <a href="/route/{{ item.route.route_id }}/" class="history-route">{{ item.route.route_name }}</a>
+                                <div class="history-info">
+                                    点击次数: {{ item.click_count }} | 浏览时间: {{ item.updated_at|date:"Y-m-d H:i:s" }}
+                                </div>
+                            </div>
+                        {% endfor %}
+                        
+                        <!-- 浏览记录分页控件 -->
+                        <div class="pagination-container">
+                            <div class="pagination-info">
+                                第 {{ page_obj.number }} 页，共 {{ page_obj.paginator.num_pages }} 页，总计 {{ page_obj.paginator.count }} 条记录
+                            </div>
+                            <div class="pagination">
+                                {% if page_obj.has_previous %}
+                                    <a href="?page=1" class="page-link">首页</a>
+                                    <a href="?page={{ page_obj.previous_page_number }}" class="page-link">上一页</a>
+                                {% else %}
+                                    <span class="page-link disabled">首页</span>
+                                    <span class="page-link disabled">上一页</span>
+                                {% endif %}
+                                
+                                {% for num in page_obj.paginator.page_range %}
+                                    {% if page_obj.number == num %}
+                                        <span class="page-link current">{{ num }}</span>
+                                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                        <a href="?page={{ num }}" class="page-link">{{ num }}</a>
+                                    {% endif %}
+                                {% endfor %}
+                                
+                                {% if page_obj.has_next %}
+                                    <a href="?page={{ page_obj.next_page_number }}" class="page-link">下一页</a>
+                                    <a href="?page={{ page_obj.paginator.num_pages }}" class="page-link">末页</a>
+                                {% else %}
+                                    <span class="page-link disabled">下一页</span>
+                                    <span class="page-link disabled">末页</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% else %}
+                        <p>暂无浏览记录</p>
+                    {% endif %}
+                </div>
+                
+                <div class="main-content-panel" id="my-bookings-panel" style="display: none;">
+                    <h2>我的预订</h2>
+                    <div id="bookings-list">
+                        {% if bookings %}
+                            {% for booking in bookings %}
+                                <div class="booking-item" id="booking-{{ booking.id }}">
+                                    <div class="booking-info">
+                                        <h4>{{ booking.route.route_name }}</h4>
+                                        <p>路线目的地: {{ booking.route.destination }}</p>
+                                        <p>预订时间: {{ booking.booking_time|date:'Y-m-d' }}</p>
+                                        <p>出行人数: {{ booking.num_people }}人</p>
+                                        <p>预订日期: {{ booking.booking_time }}</p>
+                                    </div>
+                                    <div class="booking-actions">
+                                        <button class="cancel-btn btn" onclick="cancelBooking({{ booking.id }})">取消预订</button>
+                                    </div>
+                                </div>
+                                <hr>
+                            {% endfor %}
+                        {% else %}
+                            <p>暂无预订记录</p>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="main-content-panel" id="password-change-panel" style="display: none;">
+                    <h2>修改密码</h2>
+                    <form id="passwordForm" method="post" action="/profile/change-password/">
+                        {% csrf_token %}
+                        <div class="form-group">
+                            <label for="old_password">当前密码:</label>
+                            <input type="password" id="old_password" name="old_password" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="new_password">新密码:</label>
+                            <input type="password" id="new_password" name="new_password" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="confirm_password">确认新密码:</label>
+                            <input type="password" id="confirm_password" name="confirm_password" required>
+                        </div>
+                        <button type="submit" class="btn">修改密码</button>
+                    </form>
+                    
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="message {% if message.tags == 'error' %}error{% else %}success{% endif %}">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="{% static 'js/profile.js' %}"></script>
+</body>
+</html>

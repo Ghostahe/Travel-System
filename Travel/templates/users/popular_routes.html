@@ -1,0 +1,1678 @@
+{% load static %}
+{% load custom_filters %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>热门推荐 - 旅游推荐系统</title>
+    <link rel="stylesheet" type="text/css" href="{% static 'css/main.css' %}">
+    <!-- 本地 Font Awesome 图标库 -->
+    <link rel="stylesheet" href="{% static 'css/fontawesome/css/all.min.css' %}" onerror="console.log('FontAwesome加载失败，使用备用图标')">
+    <!-- 添加Chart.js库用于热力图 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- 备用本地标签云实现 -->
+    <script>
+        console.log('使用本地备用标签云方案');
+    <!-- 备用本地库 -->
+    <script>
+        // 如果外部库加载失败，使用本地备用方案
+        window.tagCloudFallback = function(container, texts, options) {
+            console.log('使用本地备用标签云方案');
+            
+            // 创建简单的旋转效果
+            const containerEl = container;
+            containerEl.innerHTML = '';
+            containerEl.style.position = 'relative';
+            containerEl.style.width = '100%';
+            containerEl.style.height = '250px';
+            containerEl.style.display = 'flex';
+            containerEl.style.alignItems = 'center';
+            containerEl.style.justifyContent = 'center';
+            containerEl.style.perspective = '1000px';
+            
+            // 创建标签元素
+            const tags = texts.map((text, index) => {
+                const tag = document.createElement('span');
+                tag.textContent = text;
+                tag.style.position = 'absolute';
+                tag.style.color = getRandomColor();
+                tag.style.fontWeight = 'bold';
+                tag.style.cursor = 'pointer';
+                tag.style.fontSize = (12 + Math.random() * 8) + 'px';
+                tag.style.transition = 'all 0.3s ease';
+                tag.title = `点击搜索: ${text}`;
+                
+                tag.onclick = function() {
+                    window.location.href = '/route/search/?q=' + encodeURIComponent(text);
+                };
+                
+                tag.addEventListener('mouseover', function() {
+                    this.style.color = '#FF6B6B';
+                    this.style.fontWeight = '900';
+                    this.style.transform = 'scale(1.2)';
+                });
+                
+                tag.addEventListener('mouseout', function() {
+                    this.style.color = getRandomColor();
+                    this.style.fontWeight = 'bold';
+                    this.style.transform = 'scale(1)';
+                });
+                
+                containerEl.appendChild(tag);
+                return tag;
+            });
+            
+            // 简单的旋转动画
+            let angle = 0;
+            function animate() {
+                angle += 0.5;
+                tags.forEach((tag, index) => {
+                    const radius = 120;
+                    const theta = (index / tags.length) * Math.PI * 2 + angle * 0.01;
+                    const phi = (index / tags.length) * Math.PI + angle * 0.005;
+                    
+                    const x = radius * Math.sin(theta) * Math.cos(phi);
+                    const y = radius * Math.sin(theta) * Math.sin(phi);
+                    const z = radius * Math.cos(theta);
+                    
+                    const scale = 1 + z / radius * 0.5;
+                    
+                    tag.style.transform = `translate3d(${x}px, ${y}px, ${z}px) scale(${scale})`;
+                    tag.style.opacity = 0.5 + (z / radius) * 0.5;
+                });
+                
+                requestAnimationFrame(animate);
+            }
+            
+            animate();
+            
+            return {
+                update: function(newTexts) {
+                    console.log('更新标签云数据');
+                },
+                destroy: function() {
+                    console.log('销毁标签云');
+                }
+            };
+        };
+    </script>
+    <style>
+        .popular-page-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f8f9fa;
+            min-height: 100vh;
+            display: flex;
+            gap: 20px;
+        }
+
+        .popular-page-title {
+            text-align: center;
+            font-size: 28px;
+            margin-bottom: 30px;
+            color: #333;
+        }
+
+        .popular-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            padding: 0 20px;
+        }
+
+        .popular-routes-item {
+            background-color: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .popular-routes-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .popular-routes-link {
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+
+        .popular-routes-image {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .popular-routes-name {
+            padding: 12px;
+            font-weight: bold;
+            font-size: 16px;
+            color: #333;
+            height: 80px; /* 进一步增加高度，确保第二行文字完全不被遮挡 */
+            overflow: hidden;
+            line-height: 1.5; /* 增加行高，提高可读性 */
+            display: -webkit-box;
+            -webkit-line-clamp: 2; /* 限制显示2行 */
+            -webkit-box-orient: vertical;
+        }
+        
+        /* 鼠标悬停时显示完整文字 */
+        .popular-routes-item:hover .popular-routes-name {
+            height: auto; /* 自动高度显示完整文字 */
+            -webkit-line-clamp: unset; /* 取消行数限制 */
+            overflow: visible; /* 显示溢出内容 */
+            background-color: rgba(255, 255, 255, 0.9); /* 添加背景色提高可读性 */
+            z-index: 10; /* 提高层级确保显示在最前面 */
+            position: relative; /* 相对定位 */
+        }
+
+        .popular-routes-click-count {
+            padding: 0 12px 12px;
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* 左侧悬浮导航栏 */
+        .sidebar-nav {
+            position: sticky;
+            top: 100px;
+            width: 160px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 15px 0;
+            height: fit-content;
+            flex-shrink: 0;
+        }
+
+        .sidebar-category-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .sidebar-category-item {
+            margin: 0;
+        }
+
+        .sidebar-category-link {
+            display: block;
+            text-decoration: none;
+            color: #666;
+            font-size: 14px;
+            padding: 10px 15px;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+
+        .sidebar-category-link:hover,
+        .sidebar-category-link.active {
+            color: #007bff;
+            background-color: #f8f9fa;
+            border-left-color: #007bff;
+        }
+
+        /* 主内容区域 */
+        .main-content-area {
+            flex: 1;
+        }
+
+        .category-section {
+            margin-bottom: 30px;
+            scroll-margin-top: 120px;
+        }
+
+        .category-title {
+            font-size: 22px;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr); /* 固定每行显示4个 */
+            grid-template-rows: repeat(2, 1fr); /* 固定显示2行 */
+            gap: 20px;
+            max-height: 500px; /* 限制最大高度，确保只显示2行 */
+            overflow: hidden; /* 隐藏超出部分 */
+        }
+
+        .no-routes {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 16px;
+        }
+        
+        /* 限制每个模块最多显示8个路线 */
+        .category-grid .popular-routes-item:nth-child(n+9) {
+            display: none;
+        }
+        
+        /* 动态标签云和路线热力图模块样式 */
+        .visualization-modules {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+            margin-top: 20px;
+        }
+        
+        .tag-cloud-module {
+            flex: 1;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 20px;
+            min-height: 300px;
+        }
+        
+        .heatmap-module {
+            flex: 1;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 20px;
+            min-height: 300px;
+        }
+        
+        .module-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+            text-align: center;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 8px;
+        }
+        
+        .tag-cloud-container {
+            width: 100%;
+            height: 250px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        
+        .heatmap-container {
+            width: 100%;
+            height: 250px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        /* 子分类菜单样式 */
+        .subcategory-menu {
+            display: inline-block;
+            margin-left: 20px;
+        }
+
+        .subcategory-toggle {
+            display: inline-block;
+            margin: 0 8px;
+            padding: 4px 12px;
+            background-color: #f0f0f0;
+            color: #666;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .subcategory-toggle:hover {
+            background-color: #007bff;
+            color: white;
+        }
+
+        .subcategory-content {
+            margin-top: 15px;
+        }
+
+        .subcategory-panel {
+            padding: 15px 0;
+        }
+
+        .subcategory-toggle.active {
+            background-color: #007bff;
+            color: white;
+        }
+
+    </style>
+   <script>
+        // 全局变量声明
+        let lastShownPanelId = 'subcat-europe';
+        let lastActiveToggle = null;
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            // 为出境长线、出境短线、国内长线和周边分别维护状态
+            const categoryStates = {
+                'outbound_long': {
+                    lastShownPanelId: 'subcat-europe',
+                    lastActiveToggle: null,
+                },
+                'outbound_short': {
+                    lastShownPanelId: 'subcat-maldives',
+                    lastActiveToggle: null,
+                },
+                'domestic_long': {
+                    lastShownPanelId: 'subcat-yunnan',
+                    lastActiveToggle: null,
+                },
+                'surrounding': {
+                    lastShownPanelId: 'subcat-eastchina',
+                    lastActiveToggle: null,
+                }
+            };
+            
+            // 设置出境长线的默认显示
+            const firstPanel = document.getElementById('subcat-europe');
+            if(firstPanel) {
+                firstPanel.style.display = 'block';
+                categoryStates.outbound_long.lastActiveToggle = document.querySelector('.category-section[id="出境长线"] .subcategory-toggle');
+                if(categoryStates.outbound_long.lastActiveToggle) {
+                    categoryStates.outbound_long.lastActiveToggle.classList.add('active');
+                }
+            }
+            
+            // 设置出境短线的默认显示
+            const maldivesPanel = document.getElementById('subcat-maldives');
+            if(maldivesPanel) {
+                maldivesPanel.style.display = 'block';
+                categoryStates.outbound_short.lastActiveToggle = document.querySelector('.category-section[id="出境短线"] .subcategory-toggle');
+                if(categoryStates.outbound_short.lastActiveToggle) {
+                    categoryStates.outbound_short.lastActiveToggle.classList.add('active');
+                }
+            }
+            
+            // 设置国内长线的默认显示
+            const yunnanPanel = document.getElementById('subcat-yunnan');
+            if(yunnanPanel) {
+                yunnanPanel.style.display = 'block';
+                const firstDomesticLongToggle = document.querySelector('.category-section[id="国内长线"] .subcategory-toggle');
+                if(firstDomesticLongToggle) {
+                    firstDomesticLongToggle.classList.add('active');
+                    categoryStates.domestic_long.lastActiveToggle = firstDomesticLongToggle;
+                }
+            }
+            
+            // 设置周边的默认显示
+            const eastChinaPanel = document.getElementById('subcat-eastchina');
+            if(eastChinaPanel) {
+                eastChinaPanel.style.display = 'block';
+                const firstSurroundingToggle = document.querySelector('.category-section[id="周边"] .subcategory-toggle');
+                if(firstSurroundingToggle) {
+                    firstSurroundingToggle.classList.add('active');
+                    categoryStates.surrounding.lastActiveToggle = firstSurroundingToggle;
+                }
+            }
+
+            // 出境长线子分类悬停功能
+            const subcategoryToggles = document.querySelectorAll('.subcategory-toggle');
+
+            subcategoryToggles.forEach(toggle => {
+                let timeoutId;
+
+                toggle.addEventListener('mouseenter', function() {
+                    // 清除任何待执行的隐藏操作
+                    clearTimeout(timeoutId);
+
+                    // 只隐藏当前toggle所属类别的子分类面板
+                    const currentCategory = this.closest('.category-section');
+                    if(currentCategory) {
+                        currentCategory.querySelectorAll('.subcategory-panel').forEach(panel => {
+                            panel.style.display = 'none';
+                        });
+                    }
+
+                    // 只移除同类别toggle的active类
+                    const allTogglesInCategory = currentCategory ? currentCategory.querySelectorAll('.subcategory-toggle') : subcategoryToggles;
+                    allTogglesInCategory.forEach(t => t.classList.remove('active'));
+
+                    // 显示对应面板
+                    const subcatName = this.textContent.trim();
+                    let panelId;
+                    switch(subcatName) {
+                        case '欧洲深度':
+                            panelId = 'subcat-europe';
+                            break;
+                        case '南亚':
+                            panelId = 'subcat-southasia';
+                            break;
+                        case '韩国':
+                            panelId = 'subcat-korea';
+                            break;
+                        case '日本':
+                            panelId = 'subcat-japan';
+                            break;
+                        case '马尔代夫':
+                            panelId = 'subcat-maldives';
+                            break;
+                        case '新加坡':
+                            panelId = 'subcat-singapore';
+                            break;
+                        case '曼谷':
+                            panelId = 'subcat-bangkok';
+                            break;
+                        case '港澳':
+                            panelId = 'subcat-hongkong';
+                            break;
+                        case '云南':
+                            panelId = 'subcat-yunnan';
+                            break;
+                        case '西藏':
+                            panelId = 'subcat-tibet';
+                            break;
+                        case '陕西':
+                            panelId = 'subcat-shaanxi';
+                            break;
+                        case '广西':
+                            panelId = 'subcat-guangxi';
+                            break;
+                        case '华东':
+                            panelId = 'subcat-eastchina';
+                            break;
+                        case '成都':
+                            panelId = 'subcat-chengdu';
+                            break;
+                        case '重庆':
+                            panelId = 'subcat-chongqing';
+                            break;
+                        case '深圳':
+                            panelId = 'subcat-shenzhen';
+                            break;
+                        default:
+                            panelId = null;
+                    }
+
+                    if(panelId) {
+                        const panel = document.getElementById(panelId);
+                        if(panel) {
+                            panel.style.display = 'block';
+                            // 记住最后显示的面板和toggle
+                            lastShownPanelId = panelId;
+                            lastActiveToggle = this;
+
+                            // 添加active类到当前toggle
+                            this.classList.add('active');
+                        }
+                    }
+                });
+
+                toggle.addEventListener('mouseleave', function() {
+                    // 不隐藏面板，清除定时器即可
+                    clearTimeout(timeoutId);
+                });
+
+                // 为子分类面板也添加事件监听器
+                const subcatName = toggle.textContent.trim();
+                let panelId;
+                switch(subcatName) {
+                    case '欧洲深度':
+                        panelId = 'subcat-europe';
+                        break;
+                    case '南亚':
+                        panelId = 'subcat-southasia';
+                        break;
+                    case '韩国':
+                        panelId = 'subcat-korea';
+                        break;
+                    case '日本':
+                        panelId = 'subcat-japan';
+                        break;
+                    case '马尔代夫':
+                        panelId = 'subcat-maldives';
+                        break;
+                    case '新加坡':
+                        panelId = 'subcat-singapore';
+                        break;
+                    case '曼谷':
+                        panelId = 'subcat-bangkok';
+                        break;
+                    case '港澳':
+                        panelId = 'subcat-hongkong';
+                        break;
+                    case '云南':
+                        panelId = 'subcat-yunnan';
+                        break;
+                    case '西藏':
+                        panelId = 'subcat-tibet';
+                        break;
+                    case '陕西':
+                        panelId = 'subcat-shaanxi';
+                        break;
+                    case '广西':
+                        panelId = 'subcat-guangxi';
+                        break;
+                    case '华东':
+                        panelId = 'subcat-eastchina';
+                        break;
+                    case '成都':
+                        panelId = 'subcat-chengdu';
+                        break;
+                    case '重庆':
+                        panelId = 'subcat-chongqing';
+                        break;
+                    case '深圳':
+                        panelId = 'subcat-shenzhen';
+                        break;
+                    default:
+                        panelId = null;
+                }
+
+                if(panelId) {
+                    const panel = document.getElementById(panelId);
+                    if(panel) {
+                        panel.addEventListener('mouseenter', function() {
+                            clearTimeout(timeoutId);
+                        });
+
+                        panel.addEventListener('mouseleave', function() {
+                            // 不隐藏面板，继续保持最后显示的内容
+                        });
+                    }
+                }
+            });
+
+            // 当鼠标完全离开整个区域时，保持最后显示的面板和图标点亮
+            document.addEventListener('mouseout', function(event) {
+                if (event.target === document.documentElement && !event.relatedTarget) {
+                    // 鼠标完全离开了文档，保持最后的状态
+                    document.querySelectorAll('.subcategory-panel').forEach(panel => {
+                        panel.style.display = 'none';
+                    });
+
+                    const lastPanel = document.getElementById(lastShownPanelId);
+                    if(lastPanel) {
+                        lastPanel.style.display = 'block';
+                    }
+
+                    // 确保最后活动的toggle保持点亮
+                    if(lastActiveToggle) {
+                        subcategoryToggles.forEach(t => t.classList.remove('active'));
+                        lastActiveToggle.classList.add('active');
+                    }
+                }
+            });
+
+            // 左侧导航栏滚动定位功能
+            const sidebarLinks = document.querySelectorAll('.sidebar-category-link');
+            const categorySections = document.querySelectorAll('.category-section');
+            
+            // 平滑滚动到目标区域
+            sidebarLinks.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const targetId = this.getAttribute('href').substring(1);
+                    const targetSection = document.getElementById(targetId);
+                    if (targetSection) {
+                        // 移除所有激活状态
+                        sidebarLinks.forEach(link => link.classList.remove('active'));
+                        // 立即激活当前点击的链接
+                        this.classList.add('active');
+                        
+                        targetSection.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start'
+                        });
+                        
+                        // 延迟更新激活状态，确保滚动后正确显示
+                        setTimeout(updateActiveNav, 500);
+                    }
+                });
+            });
+
+            // 滚动时更新导航栏激活状态
+            function updateActiveNav() {
+                const scrollPosition = window.scrollY + 50; // 减小偏移量，更精确检测
+                const windowHeight = window.innerHeight;
+                const documentHeight = document.documentElement.scrollHeight;
+                let activeSectionFound = false;
+                
+                // 检查是否滚动到页面底部
+                const isAtBottom = scrollPosition + windowHeight >= documentHeight - 50;
+                
+                if (isAtBottom) {
+                    // 如果在页面底部，激活最后一个分类
+                    sidebarLinks.forEach(link => link.classList.remove('active'));
+                    const lastLink = sidebarLinks[sidebarLinks.length - 1];
+                    if (lastLink) {
+                        lastLink.classList.add('active');
+                        activeSectionFound = true;
+                    }
+                } else {
+                    // 正常区域检测逻辑
+                    categorySections.forEach(section => {
+                        const sectionTop = section.offsetTop;
+                        const sectionHeight = section.offsetHeight;
+                        const sectionId = section.getAttribute('id');
+                        
+                        // 检查是否在当前区域内（使用更宽松的条件）
+                        if (scrollPosition >= sectionTop - 50 && scrollPosition < sectionTop + sectionHeight - 50) {
+                            // 移除所有激活状态
+                            sidebarLinks.forEach(link => link.classList.remove('active'));
+                            // 添加当前激活状态
+                            const activeLink = document.querySelector(`.sidebar-category-link[href="#${sectionId}"]`);
+                            if (activeLink) {
+                                activeLink.classList.add('active');
+                                activeSectionFound = true;
+                            }
+                        }
+                    });
+                }
+                
+                // 如果没有找到激活区域，激活第一个链接
+                if (!activeSectionFound && categorySections.length > 0) {
+                    sidebarLinks.forEach(link => link.classList.remove('active'));
+                    const firstLink = sidebarLinks[0];
+                    if (firstLink) {
+                        firstLink.classList.add('active');
+                    }
+                }
+            }
+
+            // 监听滚动事件
+            window.addEventListener('scroll', updateActiveNav);
+            // 页面加载时初始化激活状态
+            updateActiveNav();
+            
+            // 初始化路线热力图
+            initRouteHeatmap();
+            
+            // 初始化动态标签云
+            setTimeout(initTagCloud, 1000);
+        });
+        
+        // 初始化路线热力图 - 使用Chart.js柱状图
+        function initRouteHeatmap() {
+            const canvas = document.getElementById('routeHeatmapChart');
+            const loading = document.getElementById('heatmapLoading');
+            
+            if (!canvas) return;
+            
+            // 设置canvas尺寸
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+            
+            // 从后端获取热力图数据
+            fetch('/users/admin/heatmap-data/')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Received heatmap data:', data);
+                    createHeatmapChart(data, canvas, loading);
+                })
+                .catch(error => {
+                    console.error('Error loading heatmap:', error);
+                    // 使用模拟数据作为备用
+                    const mockData = {
+                        destinations: ['欧洲', '日本', '韩国', '泰国', '马尔代夫', '新加坡', '港澳', '云南', '西藏', '陕西', '广西'],
+                        clicks: [850, 720, 680, 550, 920, 480, 350, 620, 580, 450, 710]
+                    };
+                    createHeatmapChart(mockData, canvas, loading);
+                });
+        }
+        
+        // 创建热力图图表
+            function createHeatmapChart(data, canvas, loading) {
+                const ctx = canvas.getContext('2d');
+                
+                // 销毁现有图表（如果有）
+                if (window.routeHeatmapChartInstance) {
+                    window.routeHeatmapChartInstance.destroy();
+                }
+                
+                // 使用后端实际返回的数据格式
+                const labels = data.destinations || [];
+                const values = data.clicks || [];
+                
+                // 创建新的柱状图作为热力图表示
+                window.routeHeatmapChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: '景点热度',
+                            data: values,
+                            backgroundColor: 'rgba(54, 162, 235, 0.6)',
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            borderWidth: 1,
+                            hoverBackgroundColor: 'rgba(54, 162, 235, 0.8)',
+                            hoverBorderColor: 'rgba(54, 162, 235, 1)',
+                            hoverBorderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: '点击量'
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: '目的地'
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    afterLabel: function(context) {
+                                        return '点击查看相关路线';
+                                    }
+                                }
+                            }
+                        },
+                        onClick: function(event, elements) {
+                            if (elements.length > 0) {
+                                const index = elements[0].index;
+                                const destination = labels[index];
+                                console.log('点击柱状图目的地:', destination);
+                                
+                                // 跳转到搜索页面
+                                window.location.href = '/route/search/?q=' + encodeURIComponent(destination) + 
+                                                       '&search_type=exact&match_type=contains';
+                            }
+                        }
+                    }
+                });
+                
+                // 添加鼠标悬停样式
+                canvas.style.cursor = 'pointer';
+                
+                // 隐藏加载提示
+                if (loading) {
+                    loading.style.display = 'none';
+                }
+            }
+            
+            // 初始化动态标签云 - 使用TagCloud.js库
+            function initTagCloud() {
+                const tagCloudCanvas = document.getElementById('tagCloudCanvas');
+                const loading = document.getElementById('tagCloudLoading');
+                
+                console.log('开始初始化动态标签云...');
+                console.log('标签云容器:', tagCloudCanvas);
+                console.log('TagCloud库状态:', typeof TagCloud);
+                
+                if (!tagCloudCanvas) {
+                    console.error('找不到标签云容器');
+                    return;
+                }
+                
+                // 检查TagCloud库是否可用
+                const TagCloudLib = typeof TagCloud !== 'undefined' ? TagCloud : null;
+                
+                if (!TagCloudLib) {
+                    console.log('TagCloud.js库不可用，使用本地备用方案');
+                    fallbackToLocalTagCloud(tagCloudCanvas, loading);
+                    return;
+                }
+                
+                // 设置容器尺寸
+                tagCloudCanvas.style.width = '100%';
+                tagCloudCanvas.style.height = '250px';
+                tagCloudCanvas.style.position = 'relative';
+                tagCloudCanvas.style.display = 'flex';
+                tagCloudCanvas.style.alignItems = 'center';
+                tagCloudCanvas.style.justifyContent = 'center';
+                
+                // 使用原来的关键词数据
+                const tagCloudTexts = [
+                    '欧洲深度游', '日本樱花季', '马尔代夫度假', '韩国购物',
+                    '泰国海岛', '新加坡城市游', '港澳自由行', '云南丽江',
+                    '西藏朝圣', '陕西西安', '广西桂林', '华东江南',
+                    '成都美食', '重庆山城', '深圳科技'
+                ];
+                
+                console.log('标签云数据:', tagCloudTexts);
+                
+                try {
+                    // 使用TagCloud.js创建3D标签云
+                    const tagCloud = TagCloudLib(tagCloudCanvas, tagCloudTexts, {
+                        radius: 120,        // 旋转半径
+                        maxSpeed: 'fast',   // 最大旋转速度
+                        initSpeed: 'fast',  // 初始旋转速度
+                        direction: 135,     // 初始旋转方向
+                        keep: true,         // 鼠标移出后是否继续旋转
+                        
+                        // 点击事件
+                        click: function(item) {
+                            window.location.href = '/route/search/?q=' + encodeURIComponent(item);
+                        }
+                    });
+                    
+                    console.log('TagCloud.js标签云初始化成功');
+                    
+                    // 设置标签样式
+                    setTimeout(() => {
+                        const spans = tagCloudCanvas.querySelectorAll('span');
+                        spans.forEach((span, index) => {
+                            span.style.color = getRandomColor();
+                            span.style.fontWeight = 'bold';
+                            span.style.cursor = 'pointer';
+                            span.style.transition = 'all 0.3s ease';
+                            span.title = `点击搜索: ${tagCloudTexts[index]}`;
+                            
+                            // 鼠标悬停效果
+                            span.addEventListener('mouseover', function() {
+                                this.style.color = '#FF6B6B';
+                                this.style.fontWeight = '900';
+                                this.style.transform = 'scale(1.2)';
+                            });
+                            
+                            span.addEventListener('mouseout', function() {
+                                this.style.color = getRandomColor();
+                                this.style.fontWeight = 'bold';
+                                this.style.transform = 'scale(1)';
+                            });
+                        });
+                        
+                        // 隐藏加载提示
+                        if (loading) {
+                            loading.style.display = 'none';
+                        }
+                    }, 100);
+                    
+                } catch (error) {
+                    console.error('TagCloud.js标签云初始化失败:', error);
+                    fallbackToLocalTagCloud(tagCloudCanvas, loading);
+                }
+            }
+            
+        
+            
+            // 本地备用标签云方案
+            function fallbackToLocalTagCloud(container, loading) {
+                console.log('使用本地备用标签云方案');
+                
+                if (loading) {
+                    loading.innerHTML = '正在加载动态标签云...';
+                }
+                
+                container.innerHTML = '';
+                container.style.position = 'relative';
+                container.style.width = '100%';
+                container.style.height = '250px';
+                container.style.display = 'flex';
+                container.style.alignItems = 'center';
+                container.style.justifyContent = 'center';
+                container.style.perspective = '1000px';
+                container.style.overflow = 'hidden';
+                
+                // 标签云数据
+                const tagCloudTexts = [
+                    '欧洲深度游', '日本樱花季', '马尔代夫度假', '韩国购物',
+                    '泰国海岛', '新加坡城市游', '港澳自由行', '云南丽江',
+                    '西藏朝圣', '陕西西安', '广西桂林', '华东江南',
+                    '成都美食', '重庆山城', '深圳科技'
+                ];
+                
+                // 创建标签元素
+                const tags = tagCloudTexts.map((text, index) => {
+                    const tag = document.createElement('span');
+                    tag.textContent = text;
+                    tag.style.position = 'absolute';
+                    tag.style.color = getRandomColor();
+                    tag.style.fontWeight = 'bold';
+                    tag.style.cursor = 'pointer';
+                    tag.style.fontSize = (14 + Math.random() * 6) + 'px';
+                    tag.style.transition = 'all 0.3s ease';
+                    tag.style.whiteSpace = 'nowrap';
+                    tag.style.textShadow = '1px 1px 2px rgba(0,0,0,0.3)';
+                    tag.title = `点击搜索: ${text}`;
+                    
+                    tag.onclick = function() {
+                        // 根据标签内容精确关联搜索关键词
+                        let searchKeyword = '';
+                        
+                        // 精确匹配目的地关联
+                        if (text.includes('日本樱花季')) {
+                            searchKeyword = '日本';
+                        } else if (text.includes('深圳科技')) {
+                            searchKeyword = '深圳';
+                        } else if (text.includes('重庆山城')) {
+                            searchKeyword = '重庆';
+                        } else if (text.includes('云南丽江')) {
+                            searchKeyword = '云南';
+                        } else if (text.includes('泰国海岛')) {
+                            searchKeyword = '泰国';
+                        } else if (text.includes('华东江南')) {
+                            searchKeyword = '华东';
+                        } else if (text.includes('成都美食')) {
+                            searchKeyword = '成都';
+                        } else if (text.includes('欧洲深度游')) {
+                            searchKeyword = '欧洲';
+                        } else if (text.includes('马尔代夫度假')) {
+                            searchKeyword = '马尔代夫';
+                        } else if (text.includes('韩国购物')) {
+                            searchKeyword = '韩国';
+                        } else if (text.includes('新加坡城市游')) {
+                            searchKeyword = '新加坡';
+                        } else if (text.includes('港澳自由行')) {
+                            searchKeyword = '港澳';
+                        } else if (text.includes('西藏朝圣')) {
+                            searchKeyword = '西藏';
+                        } else if (text.includes('陕西西安')) {
+                            searchKeyword = '陕西';
+                        } else if (text.includes('广西桂林')) {
+                            searchKeyword = '广西';
+                        } else {
+                            // 默认使用原文本
+                            searchKeyword = text;
+                        }
+                        
+                        // 使用精确搜索参数
+                        console.log('点击标签搜索:', text, '→', searchKeyword);
+                        window.location.href = '/route/search/?q=' + encodeURIComponent(searchKeyword) + 
+                                               '&search_type=exact&match_type=contains&v=2';
+                    };
+                    
+                    tag.addEventListener('mouseover', function() {
+                        // 应用悬停效果
+                        this.style.color = '#FF6B6B';
+                        this.style.fontWeight = '900';
+                        this.style.zIndex = '1000';
+                        this.style.opacity = '1';
+                        
+                        // 保存当前缩放状态，但不保存位置
+                        this.dataset.originalScale = '1.2';
+                    });
+                    
+                    tag.addEventListener('mouseout', function() {
+                        // 恢复颜色和字体，但保持位置和动画
+                        this.style.color = getRandomColor();
+                        this.style.fontWeight = 'bold';
+                        this.style.zIndex = '';
+                        this.style.opacity = '';
+                        
+                        // 移除缩放标记
+                        delete this.dataset.originalScale;
+                    });
+                    
+                    container.appendChild(tag);
+                    return tag;
+                });
+                
+                // 优化的旋转动画 - 慢速优雅
+                let angle = 0;
+                let animationId = null;
+                let isPaused = false;
+                
+                function animate() {
+                    if (isPaused) return; // 如果暂停，直接返回
+                    
+                    angle += 0.3; // 减慢旋转速度
+                    tags.forEach((tag, index) => {
+                        const radius = 180; // 大幅增加半径让标签充满容器
+                        const theta = (index / tags.length) * Math.PI * 2 + angle * 0.005;
+                        const phi = (index / tags.length) * Math.PI + angle * 0.003;
+                        
+                        const x = radius * Math.sin(theta) * Math.cos(phi);
+                        const y = radius * Math.sin(theta) * Math.sin(phi);
+                        const z = radius * Math.cos(theta);
+                        
+                        // 根据深度调整大小和透明度
+                        const scale = 0.6 + (z / radius) * 0.8;
+                        const opacity = 0.4 + (z / radius) * 0.6;
+                        
+                        // 检查是否悬停，如果是则应用缩放效果
+                        const isHovered = tag.style.zIndex === '1000';
+                        const finalScale = isHovered ? scale * 1.2 : scale;
+                        const finalOpacity = isHovered ? 1 : opacity;
+                        
+                        tag.style.transform = `translate3d(${x}px, ${y}px, ${z}px) scale(${finalScale})`;
+                        tag.style.opacity = finalOpacity;
+                        
+                        // 只有非悬停状态才更新zIndex
+                        if (!isHovered) {
+                            tag.style.zIndex = Math.round(z + radius);
+                        }
+                    });
+                    
+                    animationId = requestAnimationFrame(animate);
+                }
+                
+                // 开始动画
+                setTimeout(() => {
+                    animate();
+                    if (loading) {
+                        loading.style.display = 'none';
+                    }
+                    
+                    // 添加暂停/继续功能
+                    container.addEventListener('mouseenter', function() {
+                        isPaused = true;
+                        console.log('标签云动画已暂停');
+                    });
+                    
+                    container.addEventListener('mouseleave', function() {
+                        isPaused = false;
+                        // 强制重启动画
+                        if (animationId) {
+                            cancelAnimationFrame(animationId);
+                        }
+                        animate();
+                        console.log('标签云动画继续');
+                    });
+                }, 50);
+            }
+            
+            // 生成随机颜色
+            function getRandomColor() {
+                const colors = [
+                    '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FECA57',
+                    '#FF9FF3', '#54A0FF', '#5F27CD', '#00D2D3', '#FF9F43',
+                    '#10AC84', '#EE5A24', '#0984E3', '#A29BFE', '#FD79A8'
+                ];
+                return colors[Math.floor(Math.random() * colors.length)];
+            }
+            
+            // 确保页面加载完成后初始化标签云
+            window.addEventListener('load', function() {
+                console.log('页面加载完成，开始初始化标签云...');
+                setTimeout(initTagCloud, 100);
+            });
+    </script>
+</head>
+<body>
+    <!-- 固定顶部导航栏 -->
+    <header class="header">
+        <div class="logo-container">
+            <div class="logo-wrapper">
+                <img src="{% static 'image/logo.png' %}" alt="Logo" class="logo">
+            </div>
+        </div>
+        <div class="nav-buttons">
+            <a href="/" class="nav-button">主页</a>
+            <a href="#user-profile-section" class="nav-button" onclick="scrollToSection('user-profile-section'); return false;">用户画像</a>
+            <a href="#knowledge-graph-section" class="nav-button" onclick="scrollToSection('knowledge-graph-section'); return false;">知识图谱</a>
+            <a href="#recommendation-section" class="nav-button" onclick="scrollToSection('recommendation-section'); return false;">为你推荐</a>
+            <a href="#popular-section" class="nav-button" onclick="scrollToSection('popular-section'); return false;">热门推荐</a>
+            <a href="/profile/" class="nav-button">个人中心</a>
+        </div>
+        <div class="user-info">
+            {% if username %}
+                <img src="{% static 'image/user_head.png' %}" alt="用户头像" class="user-avatar">
+                <a href="/users/logout/" class="user-logout">退出</a>
+            {% else %}
+                <a href="/users/login/" class="nav-button" style="padding: 4px 8px; font-size: 12px;">登录</a>
+            {% endif %}
+        </div>
+    </header>
+
+    <div class="main-content">
+        <!-- 图片展示区 -->
+        <div class="image-display-area">
+            <div class="image-container">
+                <img src="{% static 'image/1.jpg' %}" alt="主展示图" class="main-image" id="mainImage">
+            </div>
+            
+            <!-- 浮动缩略图容器 -->
+            <div class="thumbnail-container">
+                <img src="{% static 'image/1.jpg' %}" alt="缩略图1" class="thumbnail active" onclick="changeMainImage('{% static 'image/1.jpg' %}', this)">
+                <img src="{% static 'image/2.jpg' %}" alt="缩略图2" class="thumbnail" onclick="changeMainImage('{% static 'image/2.jpg' %}', this)">
+                <img src="{% static 'image/3.jpg' %}" alt="缩略图3" class="thumbnail" onclick="changeMainImage('{% static 'image/3.jpg' %}', this)">
+                <img src="{% static 'image/4.jpg' %}" alt="缩略图4" class="thumbnail" onclick="changeMainImage('{% static 'image/4.jpg' %}', this)">
+            </div>
+            
+            <!-- 马蜂窝风格的搜索容器 -->
+            <div class="search-container">
+                <form class="search-form" action="/route/search/" method="get">
+                    <select class="search-select" id="searchTypeSelect">
+                        <option value="目的地">目的地</option>
+                        <option value="景点">景点</option>
+                        <option value="游记">游记</option>
+                        <option value="问答">问答</option>
+                    </select>
+                    <input type="text" class="search-input" placeholder="搜索目的地、景点、游记等" id="searchInput" name="q">
+                    <button type="submit" class="search-button">搜索</button>
+                </form>
+            </div>
+        </div>
+
+    <div class="popular-page-container">
+        <!-- 左侧悬浮导航栏 -->
+        <div class="sidebar-nav">
+            <h1 class="popular-page-title" style="font-size: 16px; margin: 0 0 12px 0; padding: 0 15px;">热门推荐</h1>
+            <ul class="sidebar-category-list">
+                {% for category in categories %}
+                <li class="sidebar-category-item">
+                    <a href="#{{ category }}" class="sidebar-category-link">{{ category }}</a>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        
+        <!-- 主内容区域 -->
+        <div class="main-content-area">
+            <!-- 动态标签云和路线热力图模块 -->
+            <div class="visualization-modules">
+                <!-- 动态标签云模块 -->
+                <div class="tag-cloud-module">
+                    <h3>动态标签云</h3>
+                    <div id="tagCloudCanvas">
+                        <div id="tagCloudLoading">加载中...</div>
+                    </div>
+                </div>
+                
+                <!-- 右侧：路线热力图 -->
+                <div class="heatmap-module">
+                    <div class="module-title">路线热度排行</div>
+                    <div class="heatmap-container">
+                        <canvas id="routeHeatmapChart"></canvas>
+                        <div style="display: flex; align-items: center; justify-content: center; height: 100%; color: #666;" id="heatmapLoading">
+                            路线热度数据加载中...
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 分类内容区域 -->
+            {% for category in categories %}
+                <div class="category-section" id="{{ category }}">
+                <h2 class="category-title">
+                    {{ category }}
+                    {% if category == '出境长线' %}
+                    <div class="subcategory-menu">
+                        <span class="subcategory-toggle">欧洲深度</span>
+                        <span class="subcategory-toggle">南亚</span>
+                        <span class="subcategory-toggle">韩国</span>
+                        <span class="subcategory-toggle">日本</span>
+                    </div>
+                    {% elif category == '出境短线' %}
+                    <div class="subcategory-menu">
+                        <span class="subcategory-toggle">马尔代夫</span>
+                        <span class="subcategory-toggle">新加坡</span>
+                        <span class="subcategory-toggle">曼谷</span>
+                        <span class="subcategory-toggle">港澳</span>
+                    </div>
+                    {% elif category == '国内长线' %}
+                    <div class="subcategory-menu">
+                        <span class="subcategory-toggle">云南</span>
+                        <span class="subcategory-toggle">西藏</span>
+                        <span class="subcategory-toggle">陕西</span>
+                        <span class="subcategory-toggle">广西</span>
+                    </div>
+                    {% elif category == '周边' %}
+                    <div class="subcategory-menu">
+                        <span class="subcategory-toggle">华东</span>
+                        <span class="subcategory-toggle">成都</span>
+                        <span class="subcategory-toggle">重庆</span>
+                        <span class="subcategory-toggle">深圳</span>
+                    </div>
+                    {% endif %}
+                </h2>
+                {% if category == '出境长线' %}
+                <!-- 出境长线子分类内容区域 -->
+                <div class="subcategory-content">
+                    <div class="subcategory-panel" id="subcat-europe" style="display: none;">
+                        <div class="category-grid">
+                            {% for route in subcategory_routes|get_item:'欧洲深度' %}
+                            <div class="popular-routes-item">
+                                <a href="/route/{{ route.route_id }}/" class="popular-routes-link">
+                                    {% if route.picture %}
+                                        {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                                            <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% else %}
+                                            <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% endif %}
+                                    {% else %}
+                                        <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="popular-routes-image">
+                                    {% endif %}
+                                    <div class="popular-routes-name">{{ route.route_name|safe|striptags|truncatechars:20 }}</div>
+                                    <div class="popular-routes-click-count">点击数: {{ route.click_sum }}</div>
+                                </a>
+                            </div>
+                            {% empty %}
+                            <div class="no-routes">
+                                <p>欧洲深度暂无路线</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="subcategory-panel" id="subcat-southasia" style="display: none;">
+                        <div class="category-grid">
+                            {% for route in subcategory_routes|get_item:'南亚' %}
+                            <div class="popular-routes-item">
+                                <a href="/route/{{ route.route_id }}/" class="popular-routes-link">
+                                    {% if route.picture %}
+                                        {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                                            <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% else %}
+                                            <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% endif %}
+                                    {% else %}
+                                        <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="popular-routes-image">
+                                    {% endif %}
+                                    <div class="popular-routes-name">{{ route.route_name|safe|striptags }}</div>
+                                    <div class="popular-routes-click-count">点击数: {{ route.click_sum }}</div>
+                                </a>
+                            </div>
+                            {% empty %}
+                            <div class="no-routes">
+                                <p>南亚暂无路线</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="subcategory-panel" id="subcat-korea" style="display: none;">
+                        <div class="category-grid">
+                            {% for route in subcategory_routes|get_item:'韩国' %}
+                            <div class="popular-routes-item">
+                                <a href="/route/{{ route.route_id }}/" class="popular-routes-link">
+                                    <img src="{{ route.picture.url }}" alt="{{ route.title }}" class="popular-routes-img">  </img>
+                                    {% if route.picture %}
+                                        {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                                            <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% else %}
+                                            <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% endif %}
+                                    {% else %}
+                                        <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="popular-routes-image">
+                                    {% endif %}
+                                    <div class="popular-routes-name">{{ route.route_name|safe|striptags }}</div>
+                                    <div class="popular-routes-click-count">点击数: {{ route.click_sum }}</div>
+                                </a>
+                            </div>
+                            {% empty %}
+                            <div class="no-routes">
+                                <p>韩国暂无路线</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="subcategory-panel" id="subcat-japan" style="display: none;">
+                        <div class="category-grid">
+                            {% for route in subcategory_routes|get_item:'日本' %}
+                            <div class="popular-routes-item">
+                                <a href="/route/{{ route.route_id }}/" class="popular-routes-link">
+                                    {% if route.picture %}
+                                        {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                                            <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% else %}
+                                            <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% endif %}
+                                    {% else %}
+                                        <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="popular-routes-image">
+                                    {% endif %}
+                                    <div class="popular-routes-name">{{ route.route_name|safe|striptags }}</div>
+                                    <div class="popular-routes-click-count">点击数: {{ route.click_sum }}</div>
+                                </a>
+                            </div>
+                            {% empty %}
+                            <div class="no-routes">
+                                <p>日本暂无路线</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% elif category == '出境短线' %}
+                <!-- 出境短线子分类内容区域 -->
+                <div class="subcategory-content">
+                    <div class="subcategory-panel" id="subcat-maldives" style="display: none;">
+                        <div class="category-grid">
+                            {% for route in subcategory_routes|get_item:'马尔代夫' %}
+                            <div class="popular-routes-item">
+                                <a href="/route/{{ route.route_id }}/" class="popular-routes-link">
+                                    {% if route.picture %}
+                                        {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                                            <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% else %}
+                                            <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% endif %}
+                                    {% else %}
+                                        <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="popular-routes-image">
+                                    {% endif %}
+                                    <div class="popular-routes-name">{{ route.route_name|safe|striptags }}</div>
+                                    <div class="popular-routes-click-count">点击数: {{ route.click_sum }}</div>
+                                </a>
+                            </div>
+                            {% empty %}
+                            <div class="no-routes">
+                                <p>马尔代夫暂无路线</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="subcategory-panel" id="subcat-singapore" style="display: none;">
+                        <div class="category-grid">
+                            {% for route in subcategory_routes|get_item:'新加坡' %}
+                            <div class="popular-routes-item">
+                                <a href="/route/{{ route.route_id }}/" class="popular-routes-link">
+                                    {% if route.picture %}
+                                        {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                                            <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% else %}
+                                            <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% endif %}
+                                    {% else %}
+                                        <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="popular-routes-image">
+                                    {% endif %}
+                                    <div class="popular-routes-name">{{ route.route_name|safe|striptags }}</div>
+                                    <div class="popular-routes-click-count">点击数: {{ route.click_sum }}</div>
+                                </a>
+                            </div>
+                            {% empty %}
+                            <div class="no-routes">
+                                <p>新加坡暂无路线</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="subcategory-panel" id="subcat-bangkok" style="display: none;">
+                        <div class="category-grid">
+                            {% for route in subcategory_routes|get_item:'曼谷' %}
+                            <div class="popular-routes-item">
+                                <a href="/route/{{ route.route_id }}/" class="popular-routes-link">
+                                    {% if route.picture %}
+                                        {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                                            <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% else %}
+                                            <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% endif %}
+                                    {% else %}
+                                        <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="popular-routes-image">
+                                    {% endif %}
+                                    <div class="popular-routes-name">{{ route.route_name|safe|striptags }}</div>
+                                    <div class="popular-routes-click-count">点击数: {{ route.click_sum }}</div>
+                                </a>
+                            </div>
+                            {% empty %}
+                            <div class="no-routes">
+                                <p>曼谷暂无路线</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="subcategory-panel" id="subcat-hongkong" style="display: none;">
+                        <div class="category-grid">
+                            {% for route in subcategory_routes|get_item:'港澳' %}
+                            <div class="popular-routes-item">
+                                <a href="/route/{{ route.route_id }}/" class="popular-routes-link">
+                                    {% if route.picture %}
+                                        {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                                            <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% else %}
+                                            <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% endif %}
+                                    {% else %}
+                                        <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="popular-routes-image">
+                                    {% endif %}
+                                    <div class="popular-routes-name">{{ route.route_name|safe|striptags }}</div>
+                                    <div class="popular-routes-click-count">点击数: {{ route.click_sum }}</div>
+                                </a>
+                            </div>
+                            {% empty %}
+                            <div class="no-routes">
+                                <p>港澳暂无路线</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% elif category == '国内长线' %}
+                <!-- 国内长线子分类内容区域 -->
+                <div class="subcategory-content">
+                    <div class="subcategory-panel" id="subcat-yunnan" style="display: none;">
+                        <div class="category-grid">
+                            {% for route in subcategory_routes|get_item:'云南' %}
+                            <div class="popular-routes-item">
+                                <a href="/route/{{ route.route_id }}/" class="popular-routes-link">
+                                    {% if route.picture %}
+                                        {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                                            <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% else %}
+                                            <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% endif %}
+                                    {% else %}
+                                        <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="popular-routes-image">
+                                    {% endif %}
+                                    <div class="popular-routes-name">{{ route.route_name|safe|striptags }}</div>
+                                    <div class="popular-routes-click-count">点击数: {{ route.click_sum }}</div>
+                                </a>
+                            </div>
+                            {% empty %}
+                            <div class="no-routes">
+                                <p>云南暂无路线</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="subcategory-panel" id="subcat-tibet" style="display: none;">
+                        <div class="category-grid">
+                            {% for route in subcategory_routes|get_item:'西藏' %}
+                            <div class="popular-routes-item">
+                                <a href="/route/{{ route.route_id }}/" class="popular-routes-link">
+                                    {% if route.picture %}
+                                        {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                                            <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% else %}
+                                            <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% endif %}
+                                    {% else %}
+                                        <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="popular-routes-image">
+                                    {% endif %}
+                                    <div class="popular-routes-name">{{ route.route_name|safe|striptags }}</div>
+                                    <div class="popular-routes-click-count">点击数: {{ route.click_sum }}</div>
+                                </a>
+                            </div>
+                            {% empty %}
+                            <div class="no-routes">
+                                <p>西藏暂无路线</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="subcategory-panel" id="subcat-shaanxi" style="display: none;">
+                        <div class="category-grid">
+                            {% for route in subcategory_routes|get_item:'陕西' %}
+                            <div class="popular-routes-item">
+                                <a href="/route/{{ route.route_id }}/" class="popular-routes-link">
+                                    {% if route.picture %}
+                                        {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                                            <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% else %}
+                                            <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% endif %}
+                                    {% else %}
+                                        <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="popular-routes-image">
+                                    {% endif %}
+                                    <div class="popular-routes-name">{{ route.route_name|safe|striptags }}</div>
+                                    <div class="popular-routes-click-count">点击数: {{ route.click_sum }}</div>
+                                </a>
+                            </div>
+                            {% empty %}
+                            <div class="no-routes">
+                                <p>陕西暂无路线</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="subcategory-panel" id="subcat-guangxi" style="display: none;">
+                        <div class="category-grid">
+                            {% for route in subcategory_routes|get_item:'广西' %}
+                            <div class="popular-routes-item">
+                                <a href="/route/{{ route.route_id }}/" class="popular-routes-link">
+                                    {% if route.picture %}
+                                        {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                                            <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% else %}
+                                            <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% endif %}
+                                    {% else %}
+                                        <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="popular-routes-image">
+                                    {% endif %}
+                                    <div class="popular-routes-name">{{ route.route_name|safe|striptags }}</div>
+                                    <div class="popular-routes-click-count">点击数: {{ route.click_sum }}</div>
+                                </a>
+                            </div>
+                            {% empty %}
+                            <div class="no-routes">
+                                <p>广西暂无路线</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% elif category == '周边' %}
+                <!-- 周边子分类内容区域 -->
+                <div class="subcategory-content">
+                    <div class="subcategory-panel" id="subcat-eastchina" style="display: none;">
+                        <div class="category-grid">
+                            {% for route in subcategory_routes|get_item:'华东' %}
+                            <div class="popular-routes-item">
+                                <a href="/route/{{ route.route_id }}/" class="popular-routes-link">
+                                    {% if route.picture %}
+                                        {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                                            <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% else %}
+                                            <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% endif %}
+                                    {% else %}
+                                        <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="popular-routes-image">
+                                    {% endif %}
+                                    <div class="popular-routes-name">{{ route.route_name|safe|striptags }}</div>
+                                    <div class="popular-routes-click-count">点击数: {{ route.click_sum }}</div>
+                                </a>
+                            </div>
+                            {% empty %}
+                            <div class="no-routes">
+                                <p>华东暂无路线</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="subcategory-panel" id="subcat-chengdu" style="display: none;">
+                        <div class="category-grid">
+                            {% for route in subcategory_routes|get_item:'成都' %}
+                            <div class="popular-routes-item">
+                                <a href="/route/{{ route.route_id }}/" class="popular-routes-link">
+                                    {% if route.picture %}
+                                        {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                                            <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% else %}
+                                            <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% endif %}
+                                    {% else %}
+                                        <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="popular-routes-image">
+                                    {% endif %}
+                                    <div class="popular-routes-name">{{ route.route_name|safe|striptags }}</div>
+                                    <div class="popular-routes-click-count">点击数: {{ route.click_sum }}</div>
+                                </a>
+                            </div>
+                            {% empty %}
+                            <div class="no-routes">
+                                <p>成都暂无路线</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="subcategory-panel" id="subcat-chongqing" style="display: none;">
+                        <div class="category-grid">
+                            {% for route in subcategory_routes|get_item:'重庆' %}
+                            <div class="popular-routes-item">
+                                <a href="/route/{{ route.route_id }}/" class="popular-routes-link">
+                                    {% if route.picture %}
+                                        {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                                            <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% else %}
+                                            <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% endif %}
+                                    {% else %}
+                                        <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="popular-routes-image">
+                                    {% endif %}
+                                    <div class="popular-routes-name">{{ route.route_name|safe|striptags }}</div>
+                                    <div class="popular-routes-click-count">点击数: {{ route.click_sum }}</div>
+                                </a>
+                            </div>
+                            {% empty %}
+                            <div class="no-routes">
+                                <p>重庆暂无路线</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="subcategory-panel" id="subcat-shenzhen" style="display: none;">
+                        <div class="category-grid">
+                            {% for route in subcategory_routes|get_item:'深圳' %}
+                            <div class="popular-routes-item">
+                                <a href="/route/{{ route.route_id }}/" class="popular-routes-link">
+                                    {% if route.picture %}
+                                        {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                                            <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% else %}
+                                            <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                        {% endif %}
+                                    {% else %}
+                                        <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="popular-routes-image">
+                                    {% endif %}
+                                    <div class="popular-routes-name">{{ route.route_name|safe|striptags }}</div>
+                                    <div class="popular-routes-click-count">点击数: {{ route.click_sum }}</div>
+                                </a>
+                            </div>
+                            {% empty %}
+                            <div class="no-routes">
+                                <p>深圳暂无路线</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                {% if category != '出境长线' and category != '出境短线' and category != '国内长线' and category != '周边' %}
+                <div class="category-grid">
+                    {% for route in categorized_routes|get_item:category %}
+                    <div class="popular-routes-item">
+                        <a href="/route/{{ route.route_id }}/" class="popular-routes-link">
+                            {% if route.picture %}
+                                {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                                    <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                {% else %}
+                                    <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-routes-image">
+                                {% endif %}
+                            {% else %}
+                                <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="popular-routes-image">
+                            {% endif %}
+                            <div class="popular-routes-name">{{ route.route_name|safe|striptags }}</div>
+                            <div class="popular-routes-click-count">点击数: {{ route.click_sum }}</div>
+                        </a>
+                    </div>
+                    {% empty %}
+                    <div class="no-routes">
+                        <p>{{ category }}暂无路线</p>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <!-- 引入JavaScript文件 -->
+    <script src="{% static 'js/main.js' %}"></script>
+</body>
+</html>

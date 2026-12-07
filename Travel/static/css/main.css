@@ -1,0 +1,1012 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f5f5f5;
+}
+
+/* 固定顶部导航栏 */
+.header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 60px;
+    background-color: #fff;
+    border-bottom: 1px solid #ddd;
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    z-index: 1000;
+}
+
+.logo-container {
+    margin-right: 20px;
+}
+
+.logo-wrapper {
+    width: auto; /* 让容器适应内容 */
+    height: 150px; /* 进一步增加高度以适应更大logo */
+    display: flex;
+    align-items: center;
+    overflow: hidden; /* 确保超出部分被隐藏 */
+    margin-right: 10px;
+    /* 移除灰色背景 */
+    border-radius: 0; /* 移除圆角 */
+    padding: 0; /* 移除内边距 */
+}
+
+.logo {
+    height: 150px; /* 进一步增加logo高度 */
+    width: auto; /* 宽度自适应 */
+    max-height: 150px; /* 限制最大高度 */
+    object-fit: contain; /* 确保图片适应容器 */
+    display: block;
+}
+
+.nav-buttons {
+    display: flex;
+    gap: 20px;
+}
+
+.nav-button {
+    padding: 8px 16px;
+    background-color: #007bff;
+    color: white;
+    text-decoration: none;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.nav-button:hover {
+    background-color: #0056b3;
+}
+
+/* 用户信息显示 */
+.user-info {
+    margin-left: auto;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 5px; /* 恢复一些间隙 */
+}
+
+.user-avatar {
+    width: 50px; /* 进一步增大头像 */
+    height: 50px; /* 进一步增大头像 */
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid #007bff;
+    background-color: white;
+    margin: 0 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.user-logout {
+    padding: 8px 16px; /* 恢复到与前面导航按钮一致的内边距 */
+    background-color: #007bff;
+    color: white;
+    text-decoration: none;
+    border-radius: 4px;
+    font-size: 14px;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 主要内容区域 */
+.main-content {
+    margin-top: 60px;
+    padding: 0;
+}
+
+/* 图片展示区容器 - 类似马蜂窝的样式 */
+.image-display-area {
+    position: relative;
+    width: 100%;
+    height: 250px; /* 减少高度，因为只显示图片下半部分 */
+    margin-bottom: 20px;
+    overflow: hidden;
+}
+
+/* 主图片容器 - 用于淡入淡出动画 */
+.image-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+/* 主图片 - 类似马蜂窝的样式 */
+.main-image {
+    width: 100%;
+    height: 200%; /* 加大图片高度 */
+    object-fit: cover;
+    object-position: bottom; /* 对齐到下方 */
+    position: absolute;
+    top: -50%; /* 向上偏移，显示底部 */
+    left: 0;
+    opacity: 1;
+    transition: opacity 0.5s ease-in-out;
+}
+
+.main-image.fade-out {
+    opacity: 0;
+}
+
+/* 浮动的缩略图容器 - 类似马蜂窝的样式 */
+.thumbnail-container {
+    position: absolute;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 150px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 10;
+    background-color: rgba(255, 255, 255, 0.8);
+    padding: 10px;
+    border-radius: 8px;
+}
+
+.thumbnail {
+    height: 50px;
+    width: 100%;
+    object-fit: cover;
+    cursor: pointer;
+    border: 2px solid transparent;
+    border-radius: 4px;
+    transition: all 0.3s ease;
+}
+
+.thumbnail:hover {
+    transform: scale(1.05);
+    border-color: #007bff;
+    box-shadow: 0 0 10px rgba(0, 123, 255, 0.5);
+}
+
+.thumbnail.active {
+    border-color: #007bff;
+    box-shadow: 0 0 10px rgba(0, 123, 255, 0.7);
+}
+
+/* 马蜂窝风格的搜索容器 - 去除外层白色边框 */
+.search-container {
+    position: absolute;
+    bottom: 40px; /* 位于图片下方，但仍在图片区域内 */
+    left: 50%;
+    transform: translateX(-50%);
+    width: 70%;
+    max-width: 800px;
+    z-index: 10;
+    /* 去除外层白色背景 */
+    background-color: transparent;
+    border-radius: 8px;
+    padding: 0; /* 移除内边距 */
+    box-shadow: none; /* 移除阴影 */
+}
+
+/* 马蜂窝风格的搜索框 */
+.search-form {
+    display: flex;
+    border: 2px solid rgba(255, 157, 0, 0.7); /* 半透明白色边框 */
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: rgba(255, 255, 255, 0.85); /* 增加透明度 */
+}
+
+.search-select {
+    flex: 0 0 120px; /* 固定宽度为120px以确保文字不与箭头重叠 */
+    background-color: rgba(255, 157, 0, 0.9); /* 橙色，但增加透明度 */
+    color: white;
+    padding: 12px 35px 12px 15px; /* 增加右边距为35px以给箭头留出空间 */
+    font-size: 14px;
+    border: none;
+    border-radius: 0;
+    appearance: none; /* 移除默认样式 */
+    -webkit-appearance: none; /* Safari兼容 */
+    -moz-appearance: none; /* Firefox兼容 */
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 12px;
+    cursor: pointer;
+    outline: none;
+    min-width: 100px; /* 最小宽度 */
+    text-align: left; /* 文字左对齐 */
+    text-align-last: left; /* 使选择项文字也左对齐 */
+}
+
+.search-select:focus {
+    outline: none;
+}
+
+.search-input {
+    flex: 1;
+    padding: 12px 15px;
+    border: none;
+    outline: none;
+    font-size: 16px;
+    background-color: rgba(255, 255, 255, 0.7); /* 增加透明度 */
+}
+
+.search-button {
+    flex: 0 0 auto;
+    background-color: rgba(255, 157, 0, 0.9); /* 橙色，但增加透明度 */
+    color: white;
+    border: none;
+    padding: 0 25px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+.search-button:hover {
+    background-color: rgba(230, 140, 0, 0.95); /* 悬停时稍微加深 */
+}
+
+/* 搜索框在小屏幕上的样式 */
+@media (max-width: 768px) {
+    .image-display-area {
+        height: 300px;
+    }
+    
+    .search-container {
+        width: 90%;
+        bottom: 20px;
+        padding: 0;
+    }
+    
+    .search-form {
+        flex-direction: column;
+    }
+    
+    .search-select {
+        padding: 10px;
+        text-align: center;
+    }
+    
+    .search-input {
+        padding: 10px;
+    }
+    
+    .search-button {
+        padding: 12px;
+        font-size: 14px;
+    }
+    
+    .thumbnail-container {
+        width: 120px;
+        right: 10px;
+    }
+
+    .thumbnail {
+        height: 60px;
+    }
+}
+
+/* 用户画像和知识图谱并排容器 */
+.user-profile-and-knowledge-container {
+    display: flex;
+    gap: 20px;
+    width: 100%;
+    max-width: 1400px;
+    margin: 20px auto;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+.user-profile-and-knowledge-container > div {
+    min-width: 0; /* 防止flex项过大 */
+}
+
+.user-profile-section {
+    flex: 0 0 calc(30% - 10px); /* 用户画像占30%宽度，减去一半间隙 */
+}
+
+.knowledge-graph-section {
+    flex: 0 0 calc(70% - 10px); /* 知识图谱占70%宽度，减去一半间隙 */
+}
+
+/* 用户画像部分 - 修正用户画像模块样式 */
+.user-profile-section {
+    background-color: #f8f9fa; /* 更深的浅灰色背景 */
+    padding: 15px;
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15); /* 增强阴影效果 */
+    border: 2px solid #dee2e6; /* 添加边框突出轮廓 */
+    height: 500px; /* 增加高度 */
+    color: #1a1a1a; /* 设置更深色文字 */
+}
+
+.user-profile-title {
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 10px;
+    color: #111;
+    text-align: center;
+}
+
+/* 深化用户画像模块内的所有文字颜色 */
+.user-profile-section .no-keywords {
+    color: #111 !important;
+    font-weight: 500;
+}
+
+/* 用户画像词云容器 - 统一定义，居中并填充满 */
+.user-profile-section .wordcloud-container,
+.wordcloud-container {
+    flex: 1 !important; /* 使用flex: 1来占据剩余空间 */
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important; /* 确保内容不溢出 */
+    background-color: white !important; /* 用户画像容器白色背景 */
+    border-radius: 5px !important;
+    padding: 0 !important; /* 移除padding，让图片占满空间 */
+    /* 移除所有边框和装饰 */
+    border: none !important;
+    margin: 0 !important;
+    outline: none !important;
+    box-shadow: none !important;
+    position: relative !important;
+    width: 100% !important;
+    height: calc(100% - 40px) !important; /* 留出标题空间 */
+}
+
+/* 确保词云图片居中并适当填充容器 */
+.user-profile-section .wordcloud-container img,
+.wordcloud-container img {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important; /* 使用contain确保图片完整显示并居中 */
+    display: block !important;
+    align-self: center !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    min-width: 100% !important;
+    min-height: 100% !important;
+}
+
+/* 知识图谱模块 */
+.knowledge-graph-section {
+    background-color: #f8f9fa; /* 更深的浅灰色背景 */
+    padding: 15px;
+    border-radius: 10px;
+    box-shadow: 0 4px 25px rgba(0,0,0,0.2); /* 更强的阴影效果突出 */
+    border: 2px solid #dee2e6; /* 与用户画像一致的灰色边框 */
+    height: 500px; /* 增加高度 */
+}
+
+.knowledge-graph-title {
+    font-size: 20px; /* 增大字体 */
+    font-weight: bold;
+    margin-bottom: 10px;
+    color: #1a1a1a;
+    text-align: center;
+
+}
+
+#knowledgeGraphContainer {
+    width: 100%;
+    height: calc(100% - 40px) !important; /* 留出标题空间 */
+    background-color: white;
+    border-radius: 5px;
+    overflow: hidden;
+    min-height: 400px; /* 确保最小高度 */
+}
+
+/* 为您推荐模块样式 - 与热门推荐模块完全一致 */
+.recommendation-section {
+    background-color: #f8f9fa;
+    padding: 20px 15px;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    border: 2px solid #dee2e6;
+    margin: 20px auto;
+    width: 100%;
+    max-width: 1400px;
+    box-sizing: border-box;
+}
+
+.recommendation-section .section-title {
+    text-align: left; /* 标题位于左边 */
+    margin-bottom: 30px;
+    color: #333;
+    font-size: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+    padding-bottom: 10px;
+}
+
+.recommendation-section .section-title::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 60px;
+    height: 3px;
+    background: linear-gradient(90deg, #007bff, #0056b3);
+    border-radius: 3px;
+}
+
+.recommendation-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr); /* 每行显示4个 */
+    grid-auto-rows: minmax(200px, auto); /* 自动设置最小高度，确保即使没有文字也有足够空间 */
+    gap: 15px;
+    height: auto; /* 改为auto以避免固定高度导致的堆叠 */
+}
+
+.recommendation-item {
+    border: 1px solid #eee;
+    border-radius: 8px;
+    overflow: hidden;
+    text-align: center;
+    transition: all 0.3s ease;
+    aspect-ratio: 1 / 1; /* 正方形比例 */
+    display: flex;
+    flex-direction: column;
+    height: 100%; /* 确保占满容器高度 */
+    background-color: #fafafa; /* 添加浅灰色背景以防没有图片时显示空白 */
+}
+
+.recommendation-item:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+}
+
+.recommendation-link {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    text-decoration: none;
+    color: inherit;
+}
+
+.recommendation-link:hover {
+    text-decoration: none;
+    color: inherit;
+}
+
+.recommendation-image {
+    width: 100%;
+    flex: 1; /* 图片占剩余空间 */
+    object-fit: cover;
+    transition: all 0.3s ease;
+    min-height: 150px; /* 确保图片有最小高度 */
+    background-color: #e0e0e0; /* 图片加载前的背景色 */
+}
+
+.recommendation-item:hover .recommendation-image {
+    transform: scale(1.05);
+}
+
+/* 推荐项目名称样式 - 支持多行显示 */
+.recommendation-name {
+    padding: 8px;
+    font-size: 13px;
+    color: #333;
+    transition: all 0.3s ease;
+    flex-shrink: 0; /* 防止名称区域被压缩 */
+    background-color: rgba(255, 255, 255, 0.6); /* 增加透明度 */
+    border-top: 1px solid #eee; /* 添加上边框 */
+    min-height: 40px; /* 增加最小高度以容纳两行文字 */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    word-wrap: break-word;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.4; /* 行高 */
+}
+
+.recommendation-name .first-line {
+    font-weight: bold;
+    color: #28a745;
+    margin-bottom: 2px;
+}
+
+.recommendation-name .second-line {
+    font-size: 11px;
+    color: #666;
+}
+
+.recommendation-link:hover .recommendation-name {
+    color: #007bff;
+    background-color: rgba(240, 248, 255, 0.8); /* 悬停时的背景色 */
+}
+
+/* 刷新按钮样式 - 更美观的设计 */
+.refresh-btn {
+    background: linear-gradient(135deg, #6c757d, #495057); /* 灰色渐变 */
+    color: white;
+    border: none;
+    border-radius: 25px;
+    padding: 8px 16px;
+    margin-left: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    vertical-align: middle;
+    box-shadow: 0 2px 8px rgba(108, 117, 125, 0.3); /* 灰色阴影 */
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.refresh-btn:hover {
+    background: linear-gradient(135deg, #5a6268, #343a40); /* 深灰色渐变 */
+    box-shadow: 0 4px 12px rgba(108, 117, 125, 0.4); /* 灰色阴影 */
+    transform: translateY(-2px);
+}
+
+.refresh-btn:active {
+    transform: translateY(0);
+}
+
+/* 热门推荐模块 */
+.popular-section {
+    background-color: #f8f9fa;
+    padding: 20px 15px;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    border: 2px solid #dee2e6;
+    margin: 20px auto;
+    width: 100%;
+    max-width: 1400px;
+    box-sizing: border-box;
+}
+
+.popular-section .section-title {
+    text-align: left; /* 标题位于左边 */
+    margin-bottom: 30px;
+    color: #333;
+    font-size: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+    padding-bottom: 10px;
+}
+
+.popular-section .section-title::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 60px;
+    height: 3px;
+    background: linear-gradient(90deg, #28a745, #1e7e34);
+    border-radius: 3px;
+}
+
+.more-link {
+    font-size: 16px;
+    color: #666;
+    text-decoration: none;
+    transition: color 0.3s ease;
+}
+
+.more-link:hover {
+    color: #007bff;
+    text-decoration: underline;
+}
+
+.popular-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr); /* 每行显示4个 */
+    grid-auto-rows: minmax(200px, auto); /* 自动设置最小高度，确保即使没有文字也有足够空间 */
+    gap: 15px;
+    height: auto; /* 改为auto以避免固定高度导致的堆叠 */
+}
+
+/* Popular routes页面的样式 - 名称覆盖在图片上 */
+.popular-item {
+    border: 1px solid #eee;
+    border-radius: 8px;
+    overflow: hidden;
+    text-align: center;
+    transition: all 0.3s ease;
+    aspect-ratio: 1 / 1; /* 正方形比例 */
+    display: flex;
+    flex-direction: column;
+    height: 100%; /* 确保占满容器高度 */
+    background-color: #fafafa; /* 添加浅灰色背景以防没有图片时显示空白 */
+}
+
+.popular-item:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+}
+
+.popular-link {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    text-decoration: none;
+    color: inherit;
+}
+
+.popular-link:hover {
+    text-decoration: none;
+    color: inherit;
+}
+
+.popular-image {
+    width: 100%;
+    flex: 1; /* 图片占剩余空间 */
+    object-fit: cover;
+    transition: transform 0.3s ease;
+    min-height: 150px; /* 确保图片有最小高度 */
+    background-color: #e0e0e0; /* 图片加载前的背景色 */
+}
+
+.popular-item:hover .popular-image {
+    transform: scale(1.05);
+}
+
+.popular-name {
+    padding: 8px;
+    font-size: 13px;
+    color: #333;
+    transition: all 0.3s ease;
+    flex-shrink: 0; /* 防止名称区域被压缩 */
+    background-color: rgba(255, 255, 255, 0.6); /* 增加透明度 */
+    border-top: 1px solid #eee; /* 添加上边框 */
+    min-height: 40px; /* 增加最小高度以容纳两行文字 */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    word-wrap: break-word;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.4; /* 行高 */
+}
+
+.popular-click-count {
+    font-size: 11px;
+    color: #666;
+    padding: 0 8px 8px 8px;
+    flex-shrink: 0; /* 防止点击数区域被压缩 */
+    background-color: rgba(255, 255, 255, 0.8); /* 轻微背景色 */
+    min-height: 20px; /* 确保点击数区域有最小高度 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.popular-name .first-line {
+    font-weight: bold;
+    color: #28a745;
+    font-size: 13px;
+}
+
+.popular-name .second-line {
+    font-size: 10px;
+    color: #666;
+}
+
+.popular-link:hover .popular-name {
+    color: #28a745;
+    background-color: rgba(240, 255, 240, 0.8); /* 悬停时的背景色 */
+}
+
+
+.recommendation-click-count {
+    font-size: 11px;
+    color: #666;
+    padding: 0 8px 8px 8px;
+    flex-shrink: 0; /* 防止点击数区域被压缩 */
+    background-color: rgba(255, 255, 255, 0.8); /* 轻微背景色 */
+    min-height: 20px; /* 确保点击数区域有最小高度 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Popular Routes页面的独立样式 - 名称覆盖在图片上 */
+.popular-routes-item {
+    position: relative;
+    overflow: hidden;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    transition: transform 0.3s ease;
+    height: 250px; /* 进一步减少整体高度 */
+}
+
+.popular-routes-item:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+}
+
+.popular-routes-link {
+    display: block;
+    width: 100%;
+    height: 100%;
+    position: relative;
+}
+
+.popular-routes-image {
+    width: 100%;
+    height: calc(100% - 45px); /* 图片高度减去文字区域高度 */
+    object-fit: cover;
+    transition: transform 0.3s ease;
+    display: block; /* 确保图片正确显示 */
+}
+
+.popular-routes-name {
+    padding: 1px 4px; /* 最小化内边距 */
+    font-size: 10px; /* 最小字体 */
+    color: #333;
+    transition: all 0.3s ease;
+    background-color: #ffffff; /* 完全不透明的白色背景 */
+    position: absolute; /* 绝对定位，覆盖在图片上 */
+    bottom: 0; /* 直接放在底部 */
+    left: 0;
+    right: 0;
+    z-index: 2; /* 确保显示在图片上方 */
+    border-radius: 0; /* 移除圆角，使其占满宽度 */
+    height: 20px; /* 最小高度，确保第三行完全隐藏 */
+    overflow: hidden; /* 隐藏溢出内容 */
+    display: -webkit-box; /* 使用弹性盒子模型 */
+    display: -moz-box; /* Firefox支持 */
+    display: -ms-flexbox; /* IE10支持 */
+    display: flex; /* 标准flexbox */
+    -webkit-line-clamp: 2; /* 限制显示2行文字 */
+    -moz-line-clamp: 2; /* Firefox支持 */
+    line-clamp: 2; /* 标准属性 */
+    -webkit-box-orient: vertical; /* 垂直方向排列 */
+    -moz-box-orient: vertical; /* Firefox支持 */
+    flex-direction: column; /* 标准属性 */
+    line-height: 1.0; /* 最小行高 */
+    text-align: center; /* 文字居中 */
+}
+
+.popular-routes-click-count {
+    font-size: 11px;
+    color: #666; /* 恢复灰色文字 */
+    padding: 4px 8px;
+    background-color: transparent; /* 去除黑色背景 */
+    min-height: 18px; /* 适当高度 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute; /* 绝对定位 */
+    top: 12px; /* 移到左上角 */
+    left: 8px; /* 向左移动一些 */
+    z-index: 3; /* 提高z-index，确保可见 */
+    border-radius: 4px; /* 添加圆角 */
+    font-weight: normal; /* 恢复正常字体 */
+}
+
+.popular-routes-link:hover .popular-routes-name {
+    color: #28a745;
+    background-color: rgba(240, 255, 240, 0.8); /* 悬停时的背景色 */
+}
+
+
+/* 浏览记录分页样式 */
+.pagination-container {
+    margin-top: 20px;
+    text-align: center;
+    padding: 15px 0;
+    border-top: 1px solid #eee;
+}
+
+.pagination-info {
+    margin-bottom: 10px;
+    font-size: 14px;
+    color: #666;
+}
+
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+}
+
+.page-link {
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    text-decoration: none;
+    color: #007bff;
+    background-color: #fff;
+    transition: all 0.3s ease;
+    font-size: 14px;
+}
+
+.page-link:hover {
+    background-color: #007bff;
+    color: white;
+    border-color: #007bff;
+}
+
+.page-link.current {
+    background-color: #007bff;
+    color: white;
+    border-color: #007bff;
+}
+
+.page-link.disabled {
+    color: #ccc;
+    border-color: #eee;
+    background-color: #f8f9fa;
+    cursor: not-allowed;
+}
+
+/* 世界探索模块 */
+.world-exploration-section {
+    position: relative;
+    margin: 20px 0;
+    overflow: hidden;
+}
+
+.world-exploration-title {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    color: white;
+    font-size: 32px;
+    font-weight: bold;
+    z-index: 10; /* 确保文字在图片上方 */
+    text-shadow: 0 4px 8px rgba(0,0,0,0.8);
+    white-space: nowrap;
+    letter-spacing: 2px;
+    pointer-events: none; /* 防止文字影响鼠标事件 */
+}
+
+.world-exploration-title span:first-child,
+.world-exploration-title span:nth-child(2),
+.world-exploration-title span:nth-child(3) {
+    color: #FFD700; /* 黄色 */
+    font-size: 40px;
+}
+
+.image-grid-container {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0; /* 无缝拼接，无间隙 */
+    position: relative;
+    z-index: 5;
+}
+
+.image-grid-item {
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    aspect-ratio: 1 / 1; /* 正方形 */
+    transition: all 0.3s ease;
+}
+
+.image-grid-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: all 0.3s ease;
+    filter: brightness(0.6) contrast(1.1) saturate(1.1); /* 初始状态降低亮度并优化对比度和饱和度 */
+    image-rendering: optimizeQuality; /* 使用最佳图片质量 */
+    -webkit-transform: translateZ(0);
+    transform: translateZ(0);
+}
+
+.image-grid-item:hover img {
+    filter: brightness(1.0); /* 悬停时恢复正常亮度 */
+    transform: scale(1.05); /* 轻微放大效果 */
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .popular-section {
+        margin: 20px 10px; /* 移动设备上较小的边距 */
+        width: calc(100% - 20px);
+    }
+    
+    .popular-grid {
+        grid-template-columns: repeat(2, 1fr); /* 移动设备上每行显示2个 */
+    }
+    
+    .popular-item {
+        aspect-ratio: 1 / 1;
+    }
+    
+    .popular-image {
+        height: 65%;
+    }
+    
+    .popular-name {
+        height: 17%;
+        font-size: 12px;
+    }
+    
+    .popular-click-count {
+        height: 18%;
+        font-size: 10px;
+    }
+    
+    .recommendation-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .recommendation-item {
+        aspect-ratio: 1 / 1;
+    }
+    
+    .recommendation-image {
+        height: 65%;
+    }
+    
+    .recommendation-name {
+        height: 35%;
+        font-size: 12px;
+    }
+    
+    .image-grid-container {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    
+    .world-exploration-title {
+        font-size: 24px;
+        white-space: normal;
+    }
+    
+    .world-exploration-title span:first-child,
+    .world-exploration-title span:nth-child(2),
+    .world-exploration-title span:nth-child(3) {
+        font-size: 28px;
+    }
+    
+    .user-profile-and-knowledge-container {
+        flex-direction: column;
+        gap: 20px;
+    }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+    .popular-grid {
+        grid-template-columns: repeat(3, 1fr); /* 平板设备上每行显示3个 */
+    }
+    
+    .image-grid-container {
+        grid-template-columns: repeat(4, 1fr);
+    }
+    
+    .recommendation-grid {
+        grid-template-columns: repeat(2, 1fr); /* 平板设备上每行显示2个 */
+    }
+}
+
+@media (min-width: 1025px) and (max-width: 1200px) {
+    .popular-grid {
+        grid-template-columns: repeat(4, 1fr); /* 中等屏幕每行显示4个 */
+    }
+    
+    .image-grid-container {
+        grid-template-columns: repeat(5, 1fr);
+    }
+    
+    .recommendation-grid {
+        grid-template-columns: repeat(3, 1fr); /* 中等屏幕上每行显示3个 */
+    }
+}

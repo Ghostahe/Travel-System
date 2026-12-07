@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理员后台 - 旅游推荐系统</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+    <!-- 固定顶部导航栏 -->
+    <header class="header">
+        <div class="logo-container">
+            <div class="logo-wrapper">
+                <img src="{% static 'image/logo.png' %}" alt="Logo" class="logo">
+            </div>
+        </div>
+        <div class="nav-buttons">
+        </div>
+        <div class="user-info">
+            <span>管理员</span>
+            <a href="/users/logout/" class="user-logout">退出</a>
+        </div>
+    </header>
+
+    <div class="main-content">
+        <div class="admin-container">
+            <div class="admin-header">
+                <h1 class="admin-title">管理员后台</h1>
+            </div>
+            
+            <div class="admin-content">
+                <div class="admin-sidebar">
+                    <ul class="admin-sidebar-menu">
+                        <li><a href="#dashboard" class="active" onclick="showAdminPanel('dashboard')">仪表盘</a></li>
+                        <li><a href="#users-management" onclick="showAdminPanel('users-management')">用户管理</a></li>
+                        <li><a href="#routes-management" onclick="showAdminPanel('routes-management')">路线管理</a></li>
+                        <li><a href="#bookings-management" onclick="showAdminPanel('bookings-management')">预订管理</a></li>
+                    </ul>
+                </div>
+                
+                <div class="admin-main-panel" id="dashboard-panel">
+                    <h2>管理员仪表盘</h2>
+                    <div class="dashboard-stats">
+                        <div class="stat-item">
+                            <h3>总用户数: {{ total_users }}</h3>
+                        </div>
+                        <div class="stat-item">
+                            <h3>总景点数: {{ total_routes }}</h3>
+                        </div>
+                        <div class="stat-item">
+                            <h3>总浏览量: {{ total_clicks }}</h3>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="admin-main-panel" id="users-management-panel" style="display: none;">
+                    <h2>用户管理</h2>
+                    <table style="width: 100%; margin-bottom: 15px;">
+                        <tr>
+                            <td style="text-align: left; width: 70%;">
+                                <!-- 添加搜索框 -->
+                                <span style="display: inline-block;">
+                                    <input type="text" id="user-search-input" placeholder="搜索用户名或邮箱..." style="padding: 8px; width: 250px; margin-right: 5px;">
+                                    <button class="btn" onclick="searchUsers()">搜索</button>
+                                    <button class="btn" onclick="clearUserSearch()" style="margin-left: 5px;">清空</button>
+                                </span>
+                            </td>
+                            <td style="text-align: right; width: 30%;">
+                                <button class="btn" onclick="openAddUserModal()">添加用户</button>
+                            </td>
+                        </tr>
+                    </table>
+                    
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>用户ID</th>
+                                    <th>用户名</th>
+                                    <th>邮箱</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-table-body">
+                                <!-- 用户数据将通过AJAX加载 -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- 在用户表格后添加分页控件 -->
+                    <div class="pagination-container">
+                        <!-- AJAX分页控件将在这里动态加载 -->
+                    </div>
+                </div>
+                
+                <div class="admin-main-panel" id="routes-management-panel" style="display: none;">
+                    <h2>路线管理</h2>
+                    <table style="width: 100%; margin-bottom: 15px;">
+                        <tr>
+                            <td style="text-align: left; width: 70%;">
+                                <!-- 添加路线搜索框 -->
+                                <span style="display: inline-block;">
+                                    <input type="text" id="route-search-input" placeholder="搜索路线名称或目的地..." style="padding: 8px; width: 250px; margin-right: 5px;">
+                                    <button class="btn" onclick="searchRoutes()">搜索</button>
+                                    <button class="btn" onclick="clearRouteSearch()" style="margin-left: 5px;">清空</button>
+                                </span>
+                            </td>
+                            <td style="text-align: right; width: 30%;">
+                                <button class="btn" onclick="openAddRouteModal()">添加路线</button>
+                            </td>
+                        </tr>
+                    </table>
+                    
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>路线ID</th>
+                                    <th>路线名称</th>
+                                    <th>目的地</th>
+                                    <th>浏览量</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="routes-table-body">
+                                {% for route in routes %}
+                                <tr>
+                                    <td>{{ route.route_id }}</td>
+                                    <td>{{ route.route_name }}</td>
+                                    <td>{{ route.destination }}</td>
+                                    <td>{{ route.click_sum }}</td>
+                                    <td>
+                                        <div class="action-buttons">
+                                            <button class="btn" onclick="editRoute('{{ route.route_id }}')">编辑</button>
+                                            <button class="btn btn-danger" onclick="deleteRoute('{{ route.route_id }}')">删除</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- 在路线表格后添加分页控件 -->
+                    <div class="pagination-container">
+                        <!-- AJAX分页控件将在这里动态加载 -->
+                    </div>
+                </div>
+                <div class="admin-main-panel" id="bookings-management-panel" style="display: none;">
+                    <h2>预订管理</h2>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>预订ID</th>
+                                    <th>用户ID</th>
+                                    <th>路线ID</th>
+                                    <th>路线名称</th>
+                                    <th>预订时间</th>
+                                    <th>出行人数</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bookings-table-body">
+                                {% for booking in bookings %}
+                                <tr>
+                                    <td>{{ booking.id }}</td>
+                                    <td title="{{ booking.user_id }}">{{ booking.user_id_short }}</td>
+                                    <td>{{ booking.route_id }}</td>
+                                    <td>{{ booking.route.route_name }}</td>
+                                    <td>{{ booking.booking_time }}</td>
+                                    <td>{{ booking.num_people }}</td>
+                                    <td>
+                                        <button class="btn" onclick="deleteBooking({{ booking.id }})">删除</button>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7">暂无预订记录</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- 在预订表格后添加分页控件 -->
+                    <div class="pagination-container">
+                        <!-- AJAX分页控件将在这里动态加载 -->
+                    </div>
+                </div>
+
+                <div class="admin-main-panel" id="heatmap-panel" style="display: none;">
+                    <h2>数据可视化</h2>
+                    <div class="combined-chart-container">
+                        <div class="chart-section">
+                            <h3>路线热度热力图</h3>
+                            <div class="chart-container">
+                                <canvas id="heatmapChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-section">
+                            <h3>热门路线词云</h3>
+                            <div class="wordcloud-container">
+                                <img id="popularRoutesWordcloud" src="/users/get_popular_routes_wordcloud/" alt="热门路线词云" style="max-width: 100%; height: auto;" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='300'><rect width='100%' height='100%' fill='%23f0f0f0'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-family='Arial' font-size='14px' fill='%23666'>暂无热门路线词云数据</text></svg>';"></img>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加/编辑用户模态框 -->
+    <div id="userModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeUserModal()">&times;</span>
+            <h2 id="userModalTitle">添加用户</h2>
+            <form id="userForm">
+                <input type="hidden" id="userId" name="user_id">
+                <div class="form-group">
+                    <label for="userName">用户名:</label>
+                    <input type="text" id="userName" name="user_name" required>
+                </div>
+                <div class="form-group">
+                    <label for="userEmail">邮箱:</label>
+                    <input type="email" id="userEmail" name="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="userPassword">密码:</label>
+                    <input type="password" id="userPassword" name="password" required>
+                </div>
+                <button type="submit" class="btn">保存</button>
+                <button type="button" class="btn" onclick="closeUserModal()">取消</button>
+            </form>
+        </div>
+    </div>
+
+    
+    <!-- 添加/编辑路线模态框 -->
+    <div id="routeModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeRouteModal()">&times;</span>
+            <h2 id="routeModalTitle">添加路线</h2>
+            <form id="routeForm">
+                <input type="hidden" id="routeId" name="route_id">
+                <div class="form-group">
+                    <label for="routeName">路线名称:</label>
+                    <input type="text" id="routeName" name="route_name" required>
+                </div>
+                <div class="form-group">
+                    <label for="destination">目的地:</label>
+                    <input type="text" id="destination" name="destination" required>
+                </div>
+                <div class="form-group">
+                    <label for="destinationLarge">大目的地:</label>
+                    <input type="text" id="destinationLarge" name="destination_large" required>
+                </div>
+                <div class="form-group">
+                    <label for="pageName">页面名称:</label>
+                    <input type="text" id="pageName" name="page_name" required>
+                </div>
+                <div class="form-group">
+                    <label for="keywords">关键词:</label>
+                    <input type="text" id="keywords" name="keywords">
+                </div>
+                <div class="form-group">
+                    <label for="content">内容:</label>
+                    <textarea id="content" name="content" rows="4"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="picture">图片路径:</label>
+                    <input type="text" id="picture" name="picture">
+                </div>
+                <button type="submit" class="btn">保存</button>
+                <button type="button" class="btn" onclick="closeRouteModal()">取消</button>
+            </form>
+        </div>
+    </div>
+    <script src="{% static 'js/admin.js' %}"></script>
+</body>
+</html>

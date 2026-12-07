@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <script src="https://d3js.org/d3.v7.min.js"></script>  <!-- 移除反引号 -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>旅游推荐系统 - 主页</title>
+    {% load static %}
+    <link rel="stylesheet" type="text/css" href="{% static 'css/main.css' %}">
+    <!-- 本地 Font Awesome 图标库 -->
+    <link rel="stylesheet" href="{% static 'css/fontawesome/all.min.css' %}">
+</head>
+<body>
+    <!-- 固定顶部导航栏 -->
+    <header class="header">
+        <div class="logo-container">
+            <div class="logo-wrapper">
+                <img src="{% static 'image/logo.png' %}" alt="Logo" class="logo">
+            </div>
+        </div>
+        <div class="nav-buttons">
+            <a href="/" class="nav-button">主页</a>
+            <a href="#user-profile-section" class="nav-button" onclick="scrollToSection('user-profile-section'); return false;">用户画像</a>
+            <a href="#knowledge-graph-section" class="nav-button" onclick="scrollToSection('knowledge-graph-section'); return false;">知识图谱</a>
+            <a href="#recommendation-section" class="nav-button" onclick="scrollToSection('recommendation-section'); return false;">为你推荐</a>
+            <a href="#popular-section" class="nav-button" onclick="scrollToSection('popular-section'); return false;">热门推荐</a>
+            <a href="/profile/" class="nav-button">个人中心</a>
+        </div>
+        <div class="user-info">
+            {% if username %}
+                <img src="{% static 'image/user_head.png' %}" alt="用户头像" class="user-avatar">
+                <a href="/users/logout/" class="user-logout">退出</a>
+            {% else %}
+                <a href="/users/login/" class="nav-button" style="padding: 4px 8px; font-size: 12px;">登录</a>
+            {% endif %}
+        </div>
+    </header>
+
+    <div class="main-content">
+        <!-- 图片展示区 -->
+        <div class="image-display-area">
+            <div class="image-container">
+                <img src="{% static 'image/1.jpg' %}" alt="主展示图" class="main-image" id="mainImage">
+            </div>
+            
+            <!-- 浮动缩略图容器 -->
+            <div class="thumbnail-container">
+                <img src="{% static 'image/1.jpg' %}" alt="缩略图1" class="thumbnail active" onclick="changeMainImage('{% static 'image/1.jpg' %}', this)">
+                <img src="{% static 'image/2.jpg' %}" alt="缩略图2" class="thumbnail" onclick="changeMainImage('{% static 'image/2.jpg' %}', this)">
+                <img src="{% static 'image/3.jpg' %}" alt="缩略图3" class="thumbnail" onclick="changeMainImage('{% static 'image/3.jpg' %}', this)">
+                <img src="{% static 'image/4.jpg' %}" alt="缩略图4" class="thumbnail" onclick="changeMainImage('{% static 'image/4.jpg' %}', this)">
+            </div>
+            
+            <!-- 马蜂窝风格的搜索容器 -->
+            <div class="search-container">
+                <form class="search-form" action="/route/search/" method="get">
+                    <select class="search-select" id="searchTypeSelect">
+                        <option value="目的地">目的地</option>
+                        <option value="景点">景点</option>
+                        <option value="游记">游记</option>
+                        <option value="问答">问答</option>
+                    </select>
+                    <input type="text" class="search-input" placeholder="搜索目的地、景点、游记等" id="searchInput" name="q">
+                    <button type="submit" class="search-button">搜索</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 用户画像和知识图谱并排显示 -->
+        <div class="user-profile-and-knowledge-container">
+            <!-- 左侧用户画像 -->
+            <div class="user-profile-section" id="user-profile-section">
+                <div class="user-profile-title">用户画像</div>
+                <div class="wordcloud-container" id="wordcloudContainer">
+                    {% if username %}
+                        <img src="/users/get_user_stylecloud/" alt="用户画像词云" style="max-width: 100%; height: auto;" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'300\'><rect width=\'100%\' height=\'100%\' fill=\'%23f0f0f0\'/><text x=\'50%\' y=\'50%\' dominant-baseline=\'middle\' text-anchor=\'middle\' font-family=\'Arial\' font-size=\'14px\' fill=\'%23666\'>暂无用户画像数据</text></svg>';">
+                    {% else %}
+                        <div class="no-keywords">请先登录以查看用户画像</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 右侧知识图谱 -->
+            <div class="knowledge-graph-section" id="knowledge-graph-section">
+                <div class="knowledge-graph-title">知识图谱</div>
+                <div id="knowledgeGraphContainer" style="width: 100%; height: 350px; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; background-color: #f9f9f9;">
+                    <div style="display: flex; align-items: center; justify-content: center; height: 100%; color: #666;">
+                        知识图谱加载中...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 为您推荐模块（放在下方） -->
+        <div class="recommendation-section" id="recommendation-section">
+            <div class="section-title">
+                为您推荐
+                <button class="refresh-btn" onclick="refreshRecommendations()" title="换一换">
+                    <i class="fas fa-sync-alt"></i>
+                    换一换
+                </button>
+            </div>
+            <div class="recommendation-grid" id="recommendationGrid">
+                {% for route in recommended_routes %}
+                <div class="recommendation-item">
+                    <a href="/route/{{ route.route_id }}/" class="recommendation-link">
+                        {% if route.picture %}
+                            {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                                <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="recommendation-image">
+                            {% else %}
+                                <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="recommendation-image">
+                            {% endif %}
+                        {% else %}
+                            <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="recommendation-image">
+                        {% endif %}
+                        <div class="recommendation-name">{{ route.route_name|safe|striptags }}</div>
+                    </a>
+                </div>
+                {% empty %}
+                <p>暂无推荐路线</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- 热门推荐模块 -->
+        <div class="popular-section" id="popular-section">
+            <div class="section-title">
+                <span>热门推荐</span>
+                <a href="/users/popular-routes/" class="more-link">更多 ></a>
+            </div>
+            <div class="popular-grid">
+                {% for route in popular_routes %}
+                <div class="popular-item">
+                    <a href="/route/{{ route.route_id }}/" class="popular-link">
+                        {% if route.picture %}
+                            {% if route.picture|slice:":4" == "http" or route.picture|slice:":1" == "/" %}
+                                <img src="{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-image">
+                            {% else %}
+                                <img src="{{ MEDIA_URL }}{{ route.picture|safe }}" alt="{{ route.route_name|safe|striptags }}" class="popular-image">
+                            {% endif %}
+                        {% else %}
+                            <img src="{% static 'image/default.jpg' %}" alt="默认图片" class="popular-image">
+                        {% endif %}
+                        <div class="popular-name">{{ route.route_name|safe|striptags }}</div>
+                        <div class="popular-click-count">点击数: {{ route.click_sum }}</div>
+                    </a>
+                </div>
+                {% empty %}
+                <p>暂无热门路线</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- 世界探索模块 -->
+        <div class="world-exploration-section">
+            <div class="world-exploration-title">
+                <span>让</span><span>我</span><span>们</span><span>，</span><span>到世界各地转转-------</span>
+            </div>
+            <div class="image-grid-container">
+                <div class="image-grid-item">
+                    <img src="{% static 'image/down1.jpg' %}" alt="世界探索1">
+                </div>
+                <div class="image-grid-item">
+                    <img src="{% static 'image/down2.jpg' %}" alt="世界探索2">
+                </div>
+                <div class="image-grid-item">
+                    <img src="{% static 'image/down3.jpg' %}" alt="世界探索3">
+                </div>
+                <div class="image-grid-item">
+                    <img src="{% static 'image/down4.jpg' %}" alt="世界探索4">
+                </div>
+                <div class="image-grid-item">
+                    <img src="{% static 'image/down5.jpg' %}" alt="世界探索5">
+                </div>
+                <div class="image-grid-item">
+                    <img src="{% static 'image/down6.jpg' %}" alt="世界探索6">
+                </div>
+                <div class="image-grid-item">
+                    <img src="{% static 'image/down7.jpg' %}" alt="世界探索7">
+                </div>
+                <div class="image-grid-item">
+                    <img src="{% static 'image/down8.jpg' %}" alt="世界探索8">
+                </div>
+                <div class="image-grid-item">
+                    <img src="{% static 'image/down9.jpg' %}" alt="世界探索9">
+                </div>
+                <div class="image-grid-item">
+                    <img src="{% static 'image/down10.jpg' %}" alt="世界探索10">
+                </div>
+                <div class="image-grid-item">
+                    <img src="{% static 'image/down11.jpg' %}" alt="世界探索11">
+                </div>
+                <div class="image-grid-item">
+                    <img src="{% static 'image/down12.jpg' %}" alt="世界探索12">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{% static 'js/main.js' %}"></script>
+    <script>
+        // 主页滚动定位函数
+        function scrollToSection(sectionId) {
+            const section = document.getElementById(sectionId);
+            if (section) {
+                // 计算目标位置，考虑固定导航栏的高度偏移
+                const headerHeight = document.querySelector('.header').offsetHeight;
+                const targetPosition = section.offsetTop - headerHeight - 20; // 额外偏移20px确保标题可见
+                
+                window.scrollTo({
+                    top: targetPosition,
+                    behavior: 'smooth'
+                });
+            }
+        }
+        
+        // 页面加载完成后，检查URL中的锚点并滚动到对应位置
+        document.addEventListener('DOMContentLoaded', function() {
+            // 检查URL中是否有锚点
+            const hash = window.location.hash;
+            if (hash) {
+                const sectionId = hash.substring(1); // 移除#符号
+                // 延迟一小段时间确保页面完全加载后再滚动
+                setTimeout(() => {
+                    scrollToSection(sectionId);
+                }, 500);
+            }
+        });
+    </script>
+</body>
+</html>
